@@ -1,8 +1,8 @@
-/// Reprise des données de l'ancien logiciel PC hors ligne (Python, budget.db)
-/// au premier lancement de la nouvelle version PC hors ligne.
+/// Import of the data from the old offline PC software (Python, budget.db)
+/// on the first launch of the new offline PC version.
 ///
-/// L'ancienne base n'est jamais modifiée ni supprimée : elle reste en sauvegarde
-/// dans %LOCALAPPDATA%\NihoulTaktziv.
+/// The old database is never modified or deleted: it stays as a backup
+/// in %LOCALAPPDATA%\NihoulTaktziv.
 library;
 
 import 'dart:io';
@@ -11,7 +11,7 @@ import '../store.dart';
 import '../texts.dart';
 import 'sqlite_reader.dart';
 
-/// Ancienne base, si elle existe.
+/// Old database, if it exists.
 File? findLegacyDb() {
   final base = Platform.environment['LOCALAPPDATA'];
   if (base == null || base.isEmpty) return null;
@@ -27,11 +27,11 @@ bool _isTrue(Object? v) => v == 1 || v == true || v == '1';
 int? _int(Object? v) => v is int ? v : (v is double ? v.round() : (v is String ? int.tryParse(v) : null));
 String _str(Object? v) => v is String ? v : (v == null ? '' : '$v');
 
-/// Convertit le contenu de l'ancienne base en documents de la nouvelle application.
+/// Converts the contents of the old database into documents of the new application.
 Map<String, Map<String, Doc>> convertLegacy(SqliteReader db) {
   final out = <String, Map<String, Doc>>{for (final c in collections) c: {}};
 
-  // -------------------------------------------------------- catégories
+  // -------------------------------------------------------- categories
   final catId = <int, String>{};
   final used = <String>{};
   final cats = db.rows('categories');
@@ -39,7 +39,7 @@ Map<String, Map<String, Doc>> convertLegacy(SqliteReader db) {
   final defaultExp = <String, String>{
     for (var i = 0; i < defaultExpenses.length; i++) defaultExpenses[i]: 'def_exp_${(i + 1).toString().padLeft(2, '0')}'
   };
-  // Les deux premiers revenus d'origine (avec un code) deviennent def_inc_1 et def_inc_2.
+  // The first two original incomes (with a code) become def_inc_1 and def_inc_2.
   final incomeSlots = <int, String>{};
   final codedIncomes = cats.where((c) => c['kind'] == 'income' && c['code'] != null).toList()
     ..sort((a, b) => (_int(a['sort_order']) ?? 0).compareTo(_int(b['sort_order']) ?? 0));
@@ -74,13 +74,13 @@ Map<String, Map<String, Doc>> convertLegacy(SqliteReader db) {
     };
   }
 
-  // Très ancienne base (avant les catégories « revenu ») : salaires dans la table incomes.
+  // Very old database (before the "income" categories): salaries are in the incomes table.
   if (!hasKind) {
     var i = 0;
     for (final (id, name) in const [('def_inc_1', 'משכורת 1'), ('def_inc_2', 'משכורת 2')]) {
       out['categories']![id] = {'name': name, 'kind': 'income', 'order': i++, 'archived': false, 'deleted': false};
     }
-    // personnes dans l'ordre où elles apparaissent (la première = le premier salaire)
+    // people in the order they appear (the first = the first salary)
     final persons = <String>[];
     for (final r in db.rows('incomes')) {
       final p = _str(r['person']);
@@ -96,7 +96,7 @@ Map<String, Map<String, Doc>> convertLegacy(SqliteReader db) {
     }
   }
 
-  // -------------------------------------------------- achats (מחשבון)
+  // -------------------------------------------------- purchases (מחשבון)
   final withItems = <String>{};
   for (final r in db.rows('expense_items')) {
     final cid = catId[_int(r['category_id'])];
@@ -115,18 +115,18 @@ Map<String, Map<String, Doc>> convertLegacy(SqliteReader db) {
     };
   }
 
-  // ------------------------------------------ montants (hors détail d'achats)
+  // ------------------------------------------ amounts (excluding purchase details)
   for (final r in db.rows('expenses')) {
     final cid = catId[_int(r['category_id'])];
     final ym = _str(r['ym']);
     final a = _int(r['agorot']);
     if (cid == null || ym.isEmpty || a == null) continue;
     final id = '${ym}_$cid';
-    if (withItems.contains(id)) continue; // le montant = somme des achats
+    if (withItems.contains(id)) continue; // the amount = sum of the purchases
     out['entries']![id] = {'ym': ym, 'categoryId': cid, 'agorot': a, 'deleted': false};
   }
 
-  // ------------------------------------------------------------ onglets
+  // ------------------------------------------------------------ tabs
   final tabId = <int, String>{};
   final tabKind = <String, String>{};
   for (final t in db.rows('tabs')) {
@@ -166,7 +166,7 @@ Map<String, Map<String, Doc>> convertLegacy(SqliteReader db) {
     }
   }
 
-  // ------------------------------------------------------------ magasins
+  // ------------------------------------------------------------ stores
   for (final s in db.rows('stores')) {
     final name = _str(s['name']).trim();
     if (name.isEmpty) continue;
@@ -178,7 +178,7 @@ Map<String, Map<String, Doc>> convertLegacy(SqliteReader db) {
     };
   }
 
-  // ------------------------------------------------- libellés modifiables
+  // ------------------------------------------------- editable labels
   final labels = <String, dynamic>{};
   for (final m in db.rows('meta')) {
     final k = _str(m['key']);
@@ -192,7 +192,7 @@ Map<String, Map<String, Doc>> convertLegacy(SqliteReader db) {
   return out;
 }
 
-/// Thème choisi dans l'ancien logiciel ('light' / 'dark'), s'il y en a un.
+/// Theme chosen in the old software ('light' / 'dark'), if there is one.
 String? legacyTheme(SqliteReader db) {
   for (final m in db.rows('meta')) {
     if (m['key'] == 'setting:theme') {
@@ -203,8 +203,8 @@ String? legacyTheme(SqliteReader db) {
   return null;
 }
 
-/// À appeler au démarrage de la version PC hors ligne, avant l'affichage.
-/// Ne fait rien si c'est déjà fait, ou si l'application contient déjà des données.
+/// To be called at startup of the offline PC version, before the first display.
+/// Does nothing if it has already been done, or if the app already contains data.
 Future<bool> importLegacyIfNeeded(BudgetStore store, {File? source}) async {
   if (store.local['legacyImport'] != null) return false;
   if (store.hasCategories) {

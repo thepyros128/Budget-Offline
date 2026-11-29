@@ -6,11 +6,11 @@ import 'package:budget_mobile/xlsx.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  test('crc32 connu', () {
+  test('known crc32', () {
     expect(crc32('123456789'.codeUnits), 0xCBF43926);
   });
 
-  test('export Excel (fichier gardé pour vérification)', () async {
+  test('Excel export (file kept for verification)', () async {
     final s = BudgetStore()..ensureDefaults();
     String id(String n) => s.categories().firstWhere((c) => c.name == n).id;
     s.setAmount('2026-12', id('משכורת 1'), 1000000);

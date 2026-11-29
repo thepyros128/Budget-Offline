@@ -1,7 +1,7 @@
-﻿; Installateur de la version PC hors ligne (Inno Setup).
-; Même code que la version synchronisée, fabriqué avec --dart-define=OFFLINE=true.
-; Remplace l'ancien logiciel PC hors ligne (Python) : même dossier, même nom de programme
-; (NihoulTaktziv.exe) ; ses données sont reprises au premier lancement, sans être effacées.
+﻿; Installer for the offline PC version (Inno Setup).
+; Same code as the synced version, built with --dart-define=OFFLINE=true.
+; Replaces the old offline PC software (Python): same folder, same program name
+; (NihoulTaktziv.exe); its data is imported on first launch, without being erased.
 #define AppVer GetEnv("APP_VERSION")
 #define AppTitle "ניהול תקציב"
 #define Exe "NihoulTaktziv.exe"
@@ -34,10 +34,10 @@ Name: "he"; MessagesFile: "compiler:Languages\Hebrew.isl"
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"
 
 [InstallDelete]
-; restes de l'ancien logiciel Python (le programme lui-même est remplacé)
+; leftovers of the old Python software (the program itself is replaced)
 Type: filesandordirs; Name: "{app}\_internal"
 Type: files; Name: "{app}\build_info.json"
-; anciens raccourcis (remplacés par ceux de cette installation)
+; old shortcuts (replaced by those of this installation)
 Type: files; Name: "{userdesktop}\{#AppTitle}.lnk"
 Type: files; Name: "{userprograms}\{#AppTitle}.lnk"
 
@@ -52,7 +52,7 @@ Name: "{autodesktop}\{#AppTitle}"; Filename: "{app}\{#Exe}"; Tasks: desktopicon
 Filename: "{app}\{#Exe}"; Description: "{cm:LaunchProgram,{#AppTitle}}"; Flags: nowait postinstall skipifsilent
 
 [Code]
-// Dossier de l'ancien logiciel (retenu dans le registre par son installateur), sinon le dossier habituel.
+// Folder of the old software (stored in the registry by its installer), otherwise the usual folder.
 function OldDir(Param: String): String;
 var
   Dir: String;

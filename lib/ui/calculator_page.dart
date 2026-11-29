@@ -6,11 +6,11 @@ import '../texts.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
-/// מחשבון d'une catégorie pour un mois.
-/// Pour « קניות » seulement, il est organisé par magasins :
-/// - sans [storeName] : la liste des magasins avec le montant du mois pour chacun ;
-/// - avec [storeName] : les achats faits dans ce magasin ('' = achats sans magasin).
-/// Les autres catégories gardent la simple liste d'achats.
+/// מחשבון of a category for one month.
+/// For "קניות" only, it is organized by stores:
+/// - without [storeName]: the list of stores with the month's amount for each;
+/// - with [storeName]: the purchases made in that store ('' = purchases with no store).
+/// The other categories keep the simple list of purchases.
 class CalculatorPage extends StatefulWidget {
   const CalculatorPage(
       {super.key, required this.store, required this.year, required this.month, required this.category, this.storeName});
@@ -69,7 +69,7 @@ class _CalculatorPageState extends State<CalculatorPage> {
       return;
     }
     final storeName = !_byStore ? '' : (_inStore ? widget.storeName! : _store.text.trim());
-    if (storeName.isNotEmpty) st.addStore(storeName); // un nouveau magasin entre dans la liste
+    if (storeName.isNotEmpty) st.addStore(storeName); // a new store is added to the list
     if (_editId == null) {
       st.addItem(_ym, widget.category.id, v, day: _day, note: _note.text, store: storeName);
     } else {
@@ -99,7 +99,7 @@ class _CalculatorPageState extends State<CalculatorPage> {
     }
   }
 
-  // ------------------------------------------------------------ magasins
+  // ------------------------------------------------------------ stores
   Future<void> _addStore() async {
     final name = await askText(context, t('c_add_store'), hint: t('c_store_name'));
     if (name == null || name.trim().isEmpty || !mounted) return;
@@ -126,7 +126,7 @@ class _CalculatorPageState extends State<CalculatorPage> {
     );
   }
 
-  /// Champ « חנות » : propose les magasins de la liste, ou un nouveau nom tapé.
+  /// "חנות" field: suggests the stores in the list, or a newly typed name.
   Widget _storeField(BuildContext context) => RawAutocomplete<String>(
         textEditingController: _store,
         focusNode: _storeFocus,
@@ -249,7 +249,7 @@ class _CalculatorPageState extends State<CalculatorPage> {
     final title = _inStore
         ? '${widget.storeName!.isEmpty ? t('c_no_store') : widget.storeName!} – $name'
         : '${t('calc')} – $name';
-    // formulaire : le champ « חנות » seulement sur l'écran des magasins de « קניות »
+    // form: the "חנות" field only on the stores screen of "קניות"
     final withStoreField = _byStore && !_inStore;
     return Scaffold(
       appBar: AppBar(title: HText(title)),

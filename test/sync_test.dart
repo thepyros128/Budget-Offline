@@ -3,7 +3,7 @@ import 'package:budget_mobile/store.dart';
 import 'package:budget_mobile/sync.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// Fausse base Firestore : horodatage serveur croissant, requêtes « modifiés depuis ».
+/// Fake Firestore database: increasing server timestamp, "modified since" queries.
 class FakeRemote implements RemoteStore {
   final Map<String, Map<String, Map<String, dynamic>>> data = {};
   var _clock = 0;
@@ -13,7 +13,7 @@ class FakeRemote implements RemoteStore {
 
   @override
   Future<void> commit(Map<String, Map<String, dynamic>> writes) async {
-    if (offline) throw FirestoreError(0, 'UNAVAILABLE', 'hors ligne');
+    if (offline) throw FirestoreError(0, 'UNAVAILABLE', 'offline');
     final ts = _now();
     writes.forEach((path, fields) {
       final i = path.indexOf('/');
@@ -23,7 +23,7 @@ class FakeRemote implements RemoteStore {
 
   @override
   Future<List<RemoteDoc>> changedSince(String collection, String? sinceIso) async {
-    if (offline) throw FirestoreError(0, 'UNAVAILABLE', 'hors ligne');
+    if (offline) throw FirestoreError(0, 'UNAVAILABLE', 'offline');
     final since = sinceIso == null ? null : DateTime.parse(sinceIso);
     final out = <RemoteDoc>[];
     (data[collection] ?? {}).forEach((id, f) {
@@ -40,13 +40,13 @@ String id(BudgetStore s, String name) => s.categories().firstWhere((c) => c.name
 void main() {
   const ym = '2026-12';
 
-  test('deux appareils convergent', () async {
+  test('two devices converge', () async {
     final remote = FakeRemote();
     final a = BudgetStore(), b = BudgetStore();
     final sa = SyncEngine(a, remote), sb = SyncEngine(b, remote);
 
-    await sa.syncNow(); // crée les catégories par défaut
-    await sb.syncNow(); // les récupère, sans doublon
+    await sa.syncNow(); // creates the default categories
+    await sb.syncNow(); // fetches them, no duplicates
     expect(b.categories().length, a.categories().length);
     expect(b.outbox, isEmpty);
 
@@ -55,7 +55,7 @@ void main() {
     await sb.syncNow();
     expect(b.amount(ym, id(b, 'משכורת 1')), 1200000);
 
-    // achats ajoutés en même temps sur les deux téléphones : tous gardés
+    // purchases added at the same time on both phones: all kept
     a.addItem(ym, id(a, 'קניות'), 10000, note: 'A');
     b.addItem(ym, id(b, 'קניות'), 20000, note: 'B');
     await sa.syncNow();
@@ -64,7 +64,7 @@ void main() {
     expect(a.amount(ym, id(a, 'קניות')), 30000);
     expect(b.amount(ym, id(b, 'קניות')), 30000);
 
-    // renommage et suppression propagés
+    // rename and deletion propagated
     b.renameCategory(id(b, 'מים'), 'מים וביוב');
     a.deleteCategory(id(a, 'ESET'));
     await sa.syncNow();
@@ -76,7 +76,7 @@ void main() {
     expect(sa.state, SyncState.idle);
   });
 
-  test('même case modifiée des deux côtés : la dernière envoyée gagne partout', () async {
+  test('same cell edited on both sides: the last one sent wins everywhere', () async {
     final remote = FakeRemote();
     final a = BudgetStore(), b = BudgetStore();
     final sa = SyncEngine(a, remote), sb = SyncEngine(b, remote);
@@ -92,7 +92,7 @@ void main() {
     expect(b.amount(ym, k), 35000);
   });
 
-  test('sans Internet : rien n\'est perdu, envoyé au retour', () async {
+  test('without Internet: nothing is lost, sent when back online', () async {
     final remote = FakeRemote();
     final a = BudgetStore(), b = BudgetStore();
     final sa = SyncEngine(a, remote), sb = SyncEngine(b, remote);
@@ -110,7 +110,7 @@ void main() {
     expect(b.amount(ym, id(b, 'מים')), 9900);
   });
 
-  test('encodage Firestore aller-retour', () {
+  test('Firestore encoding round trip', () {
     final f = {'s': 'שלום', 'i': 1234567, 'n': null, 'b': true, 'm': {'x': 1}};
     final enc = f.map((k, v) => MapEntry(k, encodeValue(v)));
     expect(decodeFields(enc), f);

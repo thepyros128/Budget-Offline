@@ -7,7 +7,7 @@ import '../store.dart';
 import '../texts.dart';
 import 'theme.dart';
 
-/// Texte hébreu : ordre de lecture de droite à gauche, aligné à gauche.
+/// Hebrew text: right-to-left reading order, aligned left.
 class HText extends StatelessWidget {
   const HText(this.text, {super.key, this.style, this.maxLines, this.overflow});
   final String text;
@@ -24,7 +24,7 @@ class HText extends StatelessWidget {
       overflow: overflow);
 }
 
-/// Montant « 1,234.00 ₪ » (rouge si négatif quand [colored]).
+/// Amount "1,234.00 ₪" (red if negative when [colored]).
 class AmountText extends StatelessWidget {
   const AmountText(this.agorot, {super.key, this.style, this.colored = false});
   final int? agorot;
@@ -62,7 +62,7 @@ class Note extends StatelessWidget {
       );
 }
 
-// ------------------------------------------------------------- dialogues
+// ------------------------------------------------------------- dialogs
 Future<void> info(BuildContext context, String message, {String? title}) => showDialog<void>(
       context: context,
       builder: (c) => AlertDialog(
@@ -72,7 +72,7 @@ Future<void> info(BuildContext context, String message, {String? title}) => show
       ),
     );
 
-/// Question avec des boutons ; renvoie la clé du bouton choisi (null si fermé).
+/// Question with buttons; returns the key of the chosen button (null if dismissed).
 Future<String?> ask(BuildContext context, String message, List<(String, String)> buttons, {String? title}) =>
     showDialog<String>(
       context: context,
@@ -125,9 +125,9 @@ void toast(BuildContext context, String message) {
     ..showSnackBar(SnackBar(content: HText(message)));
 }
 
-// --------------------------------------------------------- champ de montant
-/// Case de saisie d'un montant : calcule et enregistre à chaque frappe ;
-/// une saisie invalide est signalée sans effacer la dernière valeur valide.
+// --------------------------------------------------------- amount field
+/// Amount input box: computes and saves on every keystroke;
+/// an invalid entry is flagged without erasing the last valid value.
 class AmountField extends StatefulWidget {
   const AmountField({super.key, required this.store, required this.ym, required this.categoryId, this.onOpenCalculator});
   final BudgetStore store;
@@ -235,7 +235,7 @@ class _AmountFieldState extends State<AmountField> {
   }
 }
 
-/// Carte avec un titre (blocs de résumé, graphiques).
+/// Card with a title (summary blocks, charts).
 class Panel extends StatelessWidget {
   const Panel({super.key, this.title, required this.child, this.padding = const EdgeInsets.all(14)});
   final String? title;
@@ -258,7 +258,7 @@ class Panel extends StatelessWidget {
       );
 }
 
-/// Ligne « libellé ………… montant ».
+/// Row "label ………… amount".
 class AmountLine extends StatelessWidget {
   const AmountLine(this.label, this.value, {super.key, this.colored = false, this.bold = false, this.big = false});
   final String label;
@@ -280,7 +280,7 @@ class AmountLine extends StatelessWidget {
   }
 }
 
-/// Champ de montant générique (onglets) : enregistre à chaque frappe une valeur valide.
+/// Generic amount field (tabs): saves a valid value on every keystroke.
 class MoneyField extends StatefulWidget {
   const MoneyField({super.key, required this.value, required this.onValue, this.label, this.dense = false});
   final int? value;
@@ -369,7 +369,7 @@ class _MoneyFieldState extends State<MoneyField> {
   }
 }
 
-/// Petit délai pour regrouper des actions rapides.
+/// Short delay to group quick actions.
 class Debouncer {
   Debouncer(this.delay);
   final Duration delay;

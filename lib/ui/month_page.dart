@@ -9,7 +9,7 @@ import 'save_file.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
-/// Mois affiché, partagé entre la vue du mois et les graphiques.
+/// Displayed month, shared between the month view and the charts.
 class MonthSelection extends ValueNotifier<(int, int)> {
   MonthSelection() : super(_start());
 
@@ -34,7 +34,7 @@ class MonthSelection extends ValueNotifier<(int, int)> {
   void today() => value = _start();
 }
 
-/// Barre ◀ mois ▶ (en haut de la vue du mois et des graphiques).
+/// ◀ month ▶ bar (at the top of the month view and the charts).
 class MonthNavigator extends StatelessWidget {
   const MonthNavigator(this.sel, {super.key});
   final MonthSelection sel;
@@ -290,7 +290,7 @@ class _MonthBody extends StatelessWidget {
           onPressed: () => _openCalculator(context, c),
           icon: Badge(isLabelVisible: n > 0, label: Text('$n'), child: const Icon(Icons.calculate_outlined)),
         ),
-        // poubelle : efface le montant d'un coup (annulable quelques secondes)
+        // trash can: clears the amount in one go (can be undone for a few seconds)
         IconButton(
           tooltip: t('del_amount'),
           visualDensity: VisualDensity.compact,

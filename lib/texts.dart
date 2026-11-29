@@ -1,4 +1,4 @@
-/// Textes de l'interface (hébreu), mois, catégories par défaut.
+/// Interface texts (Hebrew), months, default categories.
 library;
 
 import 'config.dart';
@@ -23,14 +23,14 @@ const shortMonths = <int, String>{
 
 String shortMonth(int year, int month) => '${shortMonths[month]} ${(year % 100).toString().padLeft(2, '0')}';
 
-/// Onglets supplémentaires créés au départ (identifiants fixes, renommables).
+/// Extra tabs created at the start (fixed ids, renamable).
 const defaultTabs = <(String, String, String)>[
   ('tab_def_savings', 'חיסכון', 'savings'),
   ('tab_def_furniture', 'ריהוט הבית מכסף החתונה', 'list'),
 ];
 
-/// Catégories créées au départ (identifiants fixes : deux appareils qui démarrent
-/// en même temps créent les mêmes, sans doublon).
+/// Categories created at the start (fixed ids: two devices that start
+/// at the same time create the same ones, with no duplicates).
 const defaultIncomes = <(String, String)>[('def_inc_1', 'משכורת 1'), ('def_inc_2', 'משכורת 2')];
 
 const defaultExpenses = <String>[
@@ -39,12 +39,12 @@ const defaultExpenses = <String>[
   'מעשר', 'וועד בית', 'ChatGPT', 'Claude',
 ];
 
-/// Libellés modifiables (titres et lignes de total).
+/// Editable labels (titles and total rows).
 const labelKeys = ['incomes_title', 'expenses_title', 'total_income', 'total_expenses', 'available',
   'tab_month', 'tab_annual', 'tab_charts'];
 
 const kTexts = <String, String>{
-  // libellés modifiables
+  // editable labels
   'incomes_title': 'משכורות נטו שהתקבלו',
   'expenses_title': 'הוצאות',
   'total_income': 'סך המשכורות נטו',
@@ -54,7 +54,7 @@ const kTexts = <String, String>{
   'tab_annual': 'סיכום שנתי',
   'tab_charts': 'גרפים',
   'nav_tabs': 'לשוניות',
-  // thème
+  // theme
   'theme_dark': 'מצב כהה',
   'theme_light': 'מצב בהיר',
   'today': 'החודש הנוכחי',
@@ -64,7 +64,7 @@ const kTexts = <String, String>{
   'to_savings_msg': 'הסכום שהועבר לחיסכון החודש.\nהיתרה הפנויה בחודש: {a}\nשדה ריק מבטל את ההעברה.',
   'to_savings_done': 'הועבר לחיסכון: {a}',
   'to_savings_left': 'נשאר אחרי ההעברה: {a}',
-  // onglets
+  // tabs
   'm_tabs': 'ניהול לשוניות',
   'tab_new': 'לשונית חדשה',
   'tab_new_name': 'שם הלשונית',
@@ -105,7 +105,7 @@ const kTexts = <String, String>{
   'bad_date': 'התאריך אינו תקין (למשל 15/03/2027).',
   'date_hint': 'יום/חודש/שנה (לא חובה)',
   'row_delete_q': 'למחוק את השורה של {a}?',
-  // graphiques
+  // charts
   'ch_title': 'גרפים – {m}',
   'ch_hint': 'הגרפים מתעדכנים לפי החודש שנבחר בתצוגה החודשית.',
   'ch_only_budget': 'הגרפים כוללים רק את המשכורות וההוצאות של התצוגה החודשית. הלשוניות (חיסכון, ריהוט הבית וכו׳) אינן נכללות.',
@@ -130,7 +130,7 @@ const kTexts = <String, String>{
   'ch_savings': 'חיסכון מצטבר',
   'ch_used': 'נוצל',
   'ch_left': 'נשאר',
-  // généraux
+  // general
   'ok': 'אישור', 'cancel': 'ביטול', 'yes': 'כן', 'no': 'לא', 'close': 'סגירה', 'save': 'שמירה',
   'error': 'שגיאה',
   'available_note': 'היתרה היא סכום מחושב (הכנסות פחות הוצאות) ולא חיסכון שהועבר בפועל. תא ריק נחשב לאפס.',
@@ -149,7 +149,7 @@ const kTexts = <String, String>{
   'm_about': 'אודות',
   'about': 'גרסה $appVersion\nהנתונים נשמרים במכשיר ומסונכרנים בין המכשירים של המשפחה.',
   'about_offline': 'גרסה $appVersion\nהנתונים נשמרים במכשיר זה בלבד, ללא חיבור לאינטרנט.\nמומלץ לייצא מדי פעם ל־Excel כגיבוי.',
-  // synchro
+  // sync
   's_local': 'ללא סנכרון (התוכנה לא חוברה עדיין ל־Firebase)',
   's_ok': 'מסונכרן',
   's_syncing': 'מסנכרן…',
@@ -158,7 +158,7 @@ const kTexts = <String, String>{
   's_denied': 'אין הרשאה: יש לאשר את כתובת הדוא״ל, או שהכתובת אינה מורשית',
   's_error': 'שגיאת סנכרון',
   's_last': 'סנכרון אחרון: ',
-  // connexion
+  // sign-in
   'l_title': 'כניסה',
   'l_email': 'כתובת דוא״ל',
   'l_password': 'סיסמה',
@@ -180,7 +180,7 @@ const kTexts = <String, String>{
   'e_many': 'יותר מדי ניסיונות. יש לנסות שוב בעוד כמה דקות.',
   'e_network': 'אין חיבור לאינטרנט.',
   'e_unknown': 'אירעה שגיאה: ',
-  // mois
+  // months
   'prev': 'החודש הקודם',
   'next': 'החודש הבא',
   'pick_month': 'בחירת חודש',
@@ -217,7 +217,7 @@ const kTexts = <String, String>{
   'c_previous': 'סכום שהוזן לפני השימוש במחשבון',
   'c_delete_q': 'למחוק את הרכישה של {a}?',
   'c_no_day': 'ללא יום',
-  // catégories
+  // categories
   'k_title': 'ניהול קטגוריות',
   'k_incomes': 'הכנסות',
   'k_expenses': 'הוצאות',
@@ -239,7 +239,7 @@ const kTexts = <String, String>{
   'tab_drag_hint': 'כדי לשנות את סדר הלשוניות: לחיצה ארוכה על הלשונית וגרירה למקום החדש.',
   'k_archive_info': 'קטגוריה בארכיון אינה מוצגת בחודשים חדשים, אך הסכומים שכבר הוזנו נשמרים ונכללים בסיכומים.',
   'k_label_hint': 'שדה ריק מחזיר את השם המקורי: «{d}»',
-  // bilan
+  // summary
   'a_title': 'סיכום שנתי',
   'a_calendar': 'שנה קלנדרית',
   'a_period': '12 חודשים',
@@ -248,7 +248,7 @@ const kTexts = <String, String>{
   'a_total': 'סה״כ לתקופה',
   'a_by_cat': 'סך ההוצאות לפי קטגוריה',
   'a_period_label': '{a} עד {b}',
-  // recopie
+  // copy
   'p_title': 'העתקת סכומים לחודשים הבאים',
   'p_months': 'מספר החודשים להעתקה:',
   'p_months_n': '{n} חודשים',

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Fabrication Android complète ; écrit un journal lisible dans ci-out/.
+# Full Android build; writes a readable log into ci-out/.
 set -u
 mkdir -p ci-out
 LOG=ci-out/android.log
@@ -18,14 +18,14 @@ step "flutter create" flutter create --platforms=android,windows --org com.nihou
 rm -f test/widget_test.dart
 step "pub get" flutter pub get
 step "patch android" python3 tool/patch_android.py
-step "icones" dart run flutter_launcher_icons
+step "icons" dart run flutter_launcher_icons
 step "analyze" flutter analyze --no-fatal-infos --no-fatal-warnings
 step "tests" flutter test
 step "build apk" flutter build apk --release --build-number="${GITHUB_RUN_NUMBER:-1}"
 if [ "$FAILED" = 0 ]; then
   cp build/app/outputs/flutter-apk/app-release.apk /tmp/app-release.apk
 fi
-# Version hors ligne (à donner à des amis) : sans compte, sans Internet, sans prénoms
+# Offline version (to give to friends): no account, no Internet, no first names
 step "patch offline" python3 tool/patch_android.py --offline
 step "tests offline" flutter test --dart-define=OFFLINE=true test/offline_test.dart
 step "build apk offline" flutter build apk --release --dart-define=OFFLINE=true --build-number="${GITHUB_RUN_NUMBER:-1}"

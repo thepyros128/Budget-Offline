@@ -1,8 +1,8 @@
-"""Ajustements Windows après `flutter create` : nom du programme, titre hébreu de la
-fenêtre, informations du fichier (qui fixent aussi le dossier des données :
-%APPDATA%\\Nihoul\\<nom>), taille de la fenêtre.
-Nom : NihoulTaktzivOnline (version synchronisée) ou, avec WIN_NAME=NihoulTaktziv,
-la version hors ligne (même nom que l'ancien logiciel, qu'elle remplace)."""
+"""Windows adjustments after `flutter create`: program name, Hebrew window title,
+file information (which also sets the data folder:
+%APPDATA%\\Nihoul\\<name>), window size.
+Name: NihoulTaktzivOnline (synced version) or, with WIN_NAME=NihoulTaktziv,
+the offline version (same name as the old software, which it replaces)."""
 import os
 import re
 from pathlib import Path
@@ -30,4 +30,4 @@ for key, val in (("CompanyName", "Nihoul"), ("FileDescription", "Nihoul Taktziv"
                  ("ProductName", NAME), ("LegalCopyright", "")):
     s = re.sub(rf'VALUE "{key}", "[^"]*"', lambda m, k=key, v=val: f'VALUE "{k}", "{v}"', s)
 rc.write_text(s, encoding="utf-8")
-print("windows modifié")
+print("windows modified")

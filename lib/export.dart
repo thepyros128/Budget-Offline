@@ -1,6 +1,6 @@
-/// Exports Excel. Les onglets mensuels suivent le format de la version PC 1.4
-/// (« <mois> <année> », colonne A = libellé, colonne B = montant, sections
-/// « משכורות נטו שהתקבלו » et « הוצאות »), pour pouvoir y être réimportés.
+/// Excel exports. The monthly sheets follow the format of PC version 1.4
+/// ("<month> <year>", column A = label, column B = amount, sections
+/// "משכורות נטו שהתקבלו" and "הוצאות"), so that they can be re-imported there.
 library;
 
 import 'dart:typed_data';
@@ -24,7 +24,7 @@ XSheet monthSheet(BudgetStore s, int year, int month) {
   sh.add([XCell(s.label('total_expenses'), bold: true), _m(tot.expenses, bold: true)]);
   sh.add([XCell(s.label('available'), bold: true), _m(tot.available, bold: true)]);
   sh.blank();
-  // Titres de section fixes : ce sont eux que l'import de la version PC reconnaît.
+  // Fixed section titles: these are the ones the PC version's import recognizes.
   sh.add([const XCell('משכורות נטו שהתקבלו', header: true), const XCell('סכום', header: true)]);
   for (final c in s.categories(kind: 'income')) {
     if (c.archived && !values.containsKey(c.id)) continue;
@@ -104,7 +104,7 @@ Uint8List exportMonth(BudgetStore s, int year, int month) {
   return buildXlsx(sheets);
 }
 
-/// Bilan + un onglet par mois (réimportable dans la version PC 1.4).
+/// Summary + one sheet per month (re-importable into PC version 1.4).
 Uint8List exportPeriod(BudgetStore s, List<(int, int)> months, String title) {
   final sheets = [summarySheet(s, months, title), for (final (y, m) in months) monthSheet(s, y, m)];
   final it = itemsSheet(s, months);
@@ -112,7 +112,7 @@ Uint8List exportPeriod(BudgetStore s, List<(int, int)> months, String title) {
   return buildXlsx(sheets);
 }
 
-/// Export d'un onglet supplémentaire (épargne ou liste).
+/// Export of an additional tab (savings or list).
 Uint8List exportTab(BudgetStore s, String tabId, (int, int) until) {
   final tab = s.tab(tabId);
   if (tab == null) return buildXlsx([XSheet('-')]);

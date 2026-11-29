@@ -1,22 +1,22 @@
-/// Données du budget, conservées sur l'appareil et synchronisées.
+/// Budget data, kept on the device and synchronized.
 ///
-/// Toutes les données sont des « documents » rangés par collection :
+/// All data is stored as "documents" grouped by collection:
 ///   categories/{id}   name, kind ('income'|'expense'), order, archived, deleted
-///   entries/{ym_cat}  ym, categoryId, agorot (ou null), deleted
-///   items/{id}        ym, categoryId, day, note, agorot, deleted   (achats du מחשבון)
-///   settings/labels   noms personnalisés des titres et totaux
-///   settings/store_*  magasins du מחשבון (type='shop_store' : name, order, deleted) —
-///                     liste commune avec l'application « קניות לבית »
-///   settings/tab_*    onglets supplémentaires : type='tab', name, kind ('savings'|'list'),
+///   entries/{ym_cat}  ym, categoryId, agorot (or null), deleted
+///   items/{id}        ym, categoryId, day, note, agorot, deleted   (purchases of the מחשבון)
+///   settings/labels   custom names of the titles and totals
+///   settings/store_*  stores of the מחשבון (type='shop_store' : name, order, deleted) —
+///                     list shared with the "קניות לבית" app
+///   settings/tab_*    extra tabs: type='tab', name, kind ('savings'|'list'),
 ///                     order, start, includeAvailable, deleted
-///   items/{id}        avec tabId (au lieu de categoryId) : lignes des onglets
-///                     ('list' : date, note, agorot, dir ; 'savings' : ym, agorot ;
-///                      id = '<onglet>_<mois>', une ligne par mois)
-/// (Les onglets réutilisent les collections existantes : rien à changer dans les
-///  règles Firestore.)
-/// Une suppression est un document marqué deleted=true, pour que les autres
-/// appareils l'apprennent. Chaque modification locale est mise dans la « file
-/// d'envoi » (outbox) jusqu'à ce que le serveur l'ait reçue.
+///   items/{id}        with tabId (instead of categoryId): rows of the tabs
+///                     ('list': date, note, agorot, dir; 'savings': ym, agorot;
+///                      id = '<tab>_<month>', one row per month)
+/// (The tabs reuse the existing collections: nothing to change in the
+///  Firestore rules.)
+/// A deletion is a document marked deleted=true, so that the other
+/// devices learn about it. Every local change is put in the "send
+/// queue" (outbox) until the server has received it.
 library;
 
 import 'dart:convert';
@@ -61,15 +61,15 @@ class Item {
   final int? day;
   final String note;
   final int agorot;
-  /// Magasin (חנות) ; même champ « store » que l'application « קניות לבית ».
+  /// Store (חנות); same "store" field as the "קניות לבית" app.
   final String store;
-  /// Achat envoyé par l'application « קניות לבית ».
+  /// Purchase sent by the "קניות לבית" app.
   final bool fromCourses;
   const Item(this.id, this.ym, this.categoryId, this.day, this.note, this.agorot,
       {this.store = '', this.fromCourses = false});
 
-  /// Texte à afficher : l'application de courses ajoute « – magasin » à la fin de la note,
-  /// le magasin étant affiché à part, on ne le répète pas.
+  /// Text to display: the shopping app appends "– store" at the end of the note,
+  /// and since the store is displayed separately, we do not repeat it.
   String get displayNote {
     if (store.isNotEmpty && note.endsWith(' – $store')) return note.substring(0, note.length - store.length - 3);
     return note;
@@ -80,7 +80,7 @@ int ymIndex(int year, int month) => year * 12 + month - 1;
 
 (int, int) ymParse(String ym) => (int.parse(ym.substring(0, 4)), int.parse(ym.substring(5, 7)));
 
-/// « 15/03/2027 », « 15.3.27 », « 15/3 » -> '2027-03-15' ; vide -> null ; sinon FormatException.
+/// "15/03/2027", "15.3.27", "15/3" -> '2027-03-15'; empty -> null; otherwise FormatException.
 String? parseDate(String text, {int? defaultYear}) {
   final s = text.trim();
   if (s.isEmpty) return null;
@@ -159,23 +159,23 @@ class MonthTotals {
 class BudgetStore extends ChangeNotifier {
   BudgetStore({this.file});
 
-  /// Fichier de sauvegarde locale (null = en mémoire, pour les tests).
+  /// Local backup file (null = in memory, for tests).
   final File? file;
 
   final Map<String, Map<String, Doc>> docs = {for (final c in collections) c: {}};
-  /// Écritures locales pas encore confirmées par le serveur : "collection/id" -> document.
+  /// Local writes not yet confirmed by the server: "collection/id" -> document.
   final Map<String, Doc> outbox = {};
-  /// Dernière date de modification serveur vue, par collection (ISO 8601).
+  /// Last server modification date seen, per collection (ISO 8601).
   final Map<String, String> cursors = {};
   bool initialSyncDone = false;
 
-  /// Préférences propres à cet appareil (jamais synchronisées) : thème, etc.
+  /// Preferences specific to this device (never synchronized): theme, etc.
   final Map<String, dynamic> local = {};
 
-  /// Appelé après chaque modification locale (la synchro s'en sert).
+  /// Called after every local change (sync uses it).
   VoidCallback? onLocalWrite;
 
-  // ------------------------------------------------------------ persistance
+  // ------------------------------------------------------------ persistence
   Future<void> load() async {
     final f = file;
     if (f == null || !await f.exists()) return;
@@ -200,7 +200,7 @@ class BudgetStore extends ChangeNotifier {
         ..clear()
         ..addAll(loc);
     } catch (_) {
-      // Fichier illisible : on le garde de côté et on repart des données du serveur.
+      // Unreadable file: set it aside and start over from the server data.
       try {
         await f.rename('${f.path}.illisible-${DateTime.now().millisecondsSinceEpoch}');
       } catch (_) {}
@@ -242,7 +242,7 @@ class BudgetStore extends ChangeNotifier {
     }
   }
 
-  /// Préférence locale (ex. thème) : enregistrée sur l'appareil seulement.
+  /// Local preference (e.g. theme): saved on the device only.
   void setLocal(String key, Object? value) {
     if (value == null) {
       local.remove(key);
@@ -253,8 +253,8 @@ class BudgetStore extends ChangeNotifier {
     save();
   }
 
-  /// Remplace toutes les données (reprise de l'ancien logiciel PC hors ligne).
-  /// Rien n'est mis en file d'envoi : cette version ne se synchronise pas.
+  /// Replaces all data (import from the old offline PC software).
+  /// Nothing is put in the send queue: this version does not synchronize.
   void replaceAllLocal(Map<String, Map<String, Doc>> data) {
     for (final c in collections) {
       docs[c] = {for (final e in (data[c] ?? const <String, Doc>{}).entries) e.key: Map<String, dynamic>.from(e.value)};
@@ -264,7 +264,7 @@ class BudgetStore extends ChangeNotifier {
     save();
   }
 
-  // ------------------------------------------------------- écritures de base
+  // ------------------------------------------------------- basic writes
   void _put(String col, String id, Doc fields, {bool notify = true}) {
     final doc = Map<String, dynamic>.from(fields)..remove('updatedAt');
     final previous = docs[col]![id];
@@ -275,7 +275,7 @@ class BudgetStore extends ChangeNotifier {
     if (notify) _changed();
   }
 
-  /// Après une série d'écritures faites avec notify: false.
+  /// After a series of writes made with notify: false.
   void notifyChanged() => _changed();
 
   void _changed() {
@@ -284,14 +284,14 @@ class BudgetStore extends ChangeNotifier {
     onLocalWrite?.call();
   }
 
-  /// Document reçu du serveur. Ignoré si une modification locale est en attente.
+  /// Document received from the server. Ignored if a local change is pending.
   void applyRemote(String col, String id, Doc fields) {
     if (outbox.containsKey('$col/$id')) return;
     docs[col]![id] = Map<String, dynamic>.from(fields);
   }
 
-  /// Le serveur a reçu ces écritures : on les retire de la file, sauf si elles
-  /// ont encore changé entre-temps.
+  /// The server received these writes: remove them from the queue, unless they
+  /// have changed again in the meantime.
   void acknowledge(Map<String, Doc> sent) {
     sent.forEach((path, doc) {
       if (mapEquals(outbox[path], doc)) outbox.remove(path);
@@ -303,7 +303,7 @@ class BudgetStore extends ChangeNotifier {
     save();
   }
 
-  // ------------------------------------------------------------ catégories
+  // ------------------------------------------------------------ categories
   Iterable<MapEntry<String, Doc>> _live(String col) =>
       docs[col]!.entries.where((e) => e.value['deleted'] != true);
 
@@ -336,7 +336,7 @@ class BudgetStore extends ChangeNotifier {
 
   bool get hasCategories => _live('categories').isNotEmpty;
 
-  /// Catégories de départ (identifiants fixes, donc pas de doublon entre appareils).
+  /// Starting categories (fixed ids, so no duplicates between devices).
   void ensureDefaults() {
     if (hasCategories) return;
     var i = 0;
@@ -391,8 +391,8 @@ class BudgetStore extends ChangeNotifier {
     return true;
   }
 
-  /// Glisser-déposer : déplace une catégorie de la position [from] à [to] dans sa liste
-  /// (revenus ou dépenses). [to] est la position finale voulue.
+  /// Drag and drop: moves a category from position [from] to [to] in its list
+  /// (income or expenses). [to] is the desired final position.
   void reorderCategory(String kind, int from, int to) {
     final list = categories(kind: kind);
     if (from < 0 || from >= list.length) return;
@@ -406,7 +406,7 @@ class BudgetStore extends ChangeNotifier {
     _changed();
   }
 
-  /// Suppression définitive de la catégorie et de tous ses montants (sur tous les appareils).
+  /// Permanent deletion of the category and all its amounts (on all devices).
   void deleteCategory(String id) {
     for (final e in _live('entries').toList()) {
       if (e.value['categoryId'] == id) _put('entries', e.key, {...e.value, 'deleted': true}, notify: false);
@@ -422,7 +422,7 @@ class BudgetStore extends ChangeNotifier {
       _live('entries').where((e) => e.value['categoryId'] == categoryId && e.value['agorot'] != null).length +
       _live('items').where((e) => e.value['categoryId'] == categoryId).length;
 
-  // ------------------------------------------------------------- libellés
+  // ------------------------------------------------------------- labels
   String label(String key) {
     final d = docs['settings']!['labels'];
     final v = d?[key];
@@ -435,7 +435,7 @@ class BudgetStore extends ChangeNotifier {
     _put('settings', 'labels', d);
   }
 
-  // -------------------------------------------------------------- montants
+  // -------------------------------------------------------------- amounts
   static String entryId(String ym, String categoryId) => '${ym}_$categoryId';
 
   List<Item> items(String ym, String categoryId) {
@@ -466,45 +466,45 @@ class BudgetStore extends ChangeNotifier {
     return (d['agorot'] as num?)?.toInt();
   }
 
-  /// Montant affiché : somme des achats s'il y en a, sinon le montant saisi.
+  /// Displayed amount: sum of the purchases if there are any, otherwise the entered amount.
   int? amount(String ym, String categoryId) {
     final its = items(ym, categoryId);
     if (its.isNotEmpty) return its.fold<int>(0, (s, i) => s + i.agorot);
     return _entryAmount(ym, categoryId);
   }
 
-  /// Saisie dans la case (catégorie sans achats détaillés).
+  /// Input in the cell (category without detailed purchases).
   void setAmount(String ym, String categoryId, int? agorot) {
     if (_entryAmount(ym, categoryId) == agorot && docs['entries']!.containsKey(entryId(ym, categoryId))) return;
     _put('entries', entryId(ym, categoryId),
         {'ym': ym, 'categoryId': categoryId, 'agorot': agorot, 'deleted': false});
   }
 
-  /// Montant global qui remplace le détail des achats (recopie, import).
+  /// Overall amount that replaces the purchase details (copy, import).
   void setAmountDirect(String ym, String categoryId, int? agorot, {bool notify = true}) {
     for (final it in items(ym, categoryId)) {
-      // on garde tout le document (magasin, origine « קניות לבית »...) : seul « deleted » change
+      // keep the whole document (store, "קניות לבית" origin...): only "deleted" changes
       _put('items', it.id, {...docs['items']![it.id]!, 'deleted': true}, notify: false);
     }
     _put('entries', entryId(ym, categoryId), {'ym': ym, 'categoryId': categoryId, 'agorot': agorot, 'deleted': false},
         notify: notify);
   }
 
-  /// Bouton poubelle : efface d'un coup le montant d'une case et le détail du מחשבון.
-  /// Renvoie de quoi annuler (voir [restoreAmount]).
+  /// Trash button: clears at once the amount of a cell and the מחשבון details.
+  /// Returns what is needed to undo (see [restoreAmount]).
   (int?, List<Item>) clearAmount(String ym, String categoryId) {
     final snap = (_entryAmount(ym, categoryId), items(ym, categoryId));
     setAmountDirect(ym, categoryId, null);
     return snap;
   }
 
-  /// Annule [clearAmount] : remet le montant et les achats tels qu'ils étaient.
+  /// Undoes [clearAmount]: restores the amount and purchases as they were.
   void restoreAmount(String ym, String categoryId, (int?, List<Item>) snap) {
     final (entry, its) = snap;
     _put('entries', entryId(ym, categoryId), {'ym': ym, 'categoryId': categoryId, 'agorot': entry, 'deleted': false},
         notify: false);
     for (final it in its) {
-      // on reprend le document tel quel (magasin, origine « קניות לבית », ...)
+      // take the document back as is (store, "קניות לבית" origin, ...)
       final d = docs['items']![it.id] ??
           {'ym': ym, 'categoryId': categoryId, 'day': it.day, 'note': it.note, 'agorot': it.agorot, 'store': it.store};
       _put('items', it.id, {...d, 'deleted': false}, notify: false);
@@ -512,7 +512,7 @@ class BudgetStore extends ChangeNotifier {
     _changed();
   }
 
-  /// À l'ouverture du מחשבון : un montant déjà saisi devient la première ligne.
+  /// When opening the מחשבון: an already entered amount becomes the first row.
   void prepareCalculator(String ym, String categoryId) {
     if (itemCount(ym, categoryId) > 0) return;
     final existing = _entryAmount(ym, categoryId);
@@ -537,12 +537,12 @@ class BudgetStore extends ChangeNotifier {
     _put('items', id, {...d, 'agorot': agorot, 'day': day, 'note': note.trim(), if (store != null) 'store': store.trim()});
   }
 
-  // ---------------------------------------------------------- magasins
-  /// La catégorie « קניות » (par son identifiant d'origine, ou par son nom) :
-  /// c'est la seule dont le מחשבון est organisé par magasins.
+  // ---------------------------------------------------------- stores
+  /// The "קניות" category (by its original id, or by its name):
+  /// it is the only one whose מחשבון is organized by store.
   bool isShoppingCategory(Category c) => c.id == 'def_exp_05' || c.name.trim() == 'קניות';
 
-  /// Liste des magasins enregistrés (dans l'ordre choisi).
+  /// List of saved stores (in the chosen order).
   List<String> savedStores() {
     final list = [
       for (final e in docs['settings']!.entries)
@@ -563,7 +563,7 @@ class BudgetStore extends ChangeNotifier {
     return null;
   }
 
-  /// Ajoute un magasin à la liste (sans doublon). Renvoie false s'il existait déjà.
+  /// Adds a store to the list (no duplicates). Returns false if it already existed.
   bool addStore(String name) {
     final n = name.trim();
     if (n.isEmpty || _storeDocId(n) != null) return false;
@@ -572,8 +572,8 @@ class BudgetStore extends ChangeNotifier {
     return true;
   }
 
-  /// Renomme un magasin partout : la liste, les achats du budget (tous les mois)
-  /// et les produits de « קניות לבית ».
+  /// Renames a store everywhere: the list, the budget purchases (all months)
+  /// and the products of "קניות לבית".
   void renameStore(String oldName, String newName) {
     final o = oldName.trim(), n = newName.trim();
     if (n.isEmpty || o == n) return;
@@ -604,7 +604,7 @@ class BudgetStore extends ChangeNotifier {
     _changed();
   }
 
-  /// Retire un magasin de la liste (les achats déjà faits gardent leur magasin).
+  /// Removes a store from the list (purchases already made keep their store).
   void removeStore(String name) {
     final id = _storeDocId(name);
     if (id != null) _put('settings', id, {...docs['settings']![id]!, 'deleted': true});
@@ -623,8 +623,8 @@ class BudgetStore extends ChangeNotifier {
     _changed();
   }
 
-  /// Magasins à afficher pour une case : la liste enregistrée, puis ceux qui ont
-  /// des achats ce mois-ci sans être dans la liste (ex. ajoutés depuis « קניות לבית »).
+  /// Stores to display for a cell: the saved list, then those that have
+  /// purchases this month without being in the list (e.g. added from "קניות לבית").
   List<String> storesFor(String ym, String categoryId) {
     final list = savedStores();
     for (final it in items(ym, categoryId)) {
@@ -633,13 +633,13 @@ class BudgetStore extends ChangeNotifier {
     return list;
   }
 
-  /// Achats d'un magasin pour une case ('' = achats sans magasin).
+  /// Purchases of a store for a cell ('' = purchases without a store).
   List<Item> storeItems(String ym, String categoryId, String store) =>
       items(ym, categoryId).where((i) => i.store == store.trim()).toList();
 
-  /// Magasins connus, du plus utilisé au moins utilisé : ceux des achats du budget
-  /// et ceux de l'application « קניות לבית » (produits). Un nouveau nom tapé
-  /// n'importe où apparaît donc partout, sans rien régler.
+  /// Known stores, from most used to least used: those of the budget purchases
+  /// and those of the "קניות לבית" app (products). A new name typed
+  /// anywhere therefore appears everywhere, with no setup.
   List<String> knownStores() {
     final count = <String, int>{};
     void see(Object? s) {
@@ -658,7 +658,7 @@ class BudgetStore extends ChangeNotifier {
     return [...saved, ...used.where((s) => !saved.contains(s))];
   }
 
-  /// Total par magasin pour une case (mois + catégorie) ; '' = sans magasin.
+  /// Total per store for a cell (month + category); '' = no store.
   List<(String, int)> storeTotals(String ym, String categoryId) {
     final sums = <String, int>{};
     for (final it in items(ym, categoryId)) {
@@ -673,7 +673,7 @@ class BudgetStore extends ChangeNotifier {
     _put('items', id, {...d, 'deleted': true});
   }
 
-  // ------------------------------------------------- onglets supplémentaires
+  // ------------------------------------------------- extra tabs
   Iterable<MapEntry<String, Doc>> _tabDocs({bool includeDeleted = false}) => docs['settings']!.entries
       .where((e) => e.value['type'] == 'tab' && (includeDeleted || e.value['deleted'] != true));
 
@@ -704,7 +704,7 @@ class BudgetStore extends ChangeNotifier {
     return null;
   }
 
-  /// Onglets de départ, seulement si aucun onglet n'a jamais existé (même supprimé).
+  /// Starting tabs, only if no tab has ever existed (even a deleted one).
   bool ensureDefaultTabs() {
     if (hasTabDocs) return false;
     var i = 0;
@@ -752,7 +752,7 @@ class BudgetStore extends ChangeNotifier {
     return true;
   }
 
-  /// Glisser-déposer des onglets : de la position [from] à [to].
+  /// Drag and drop of the tabs: from position [from] to [to].
   void reorderTab(int from, int to) {
     final list = tabs();
     if (from < 0 || from >= list.length) return;
@@ -778,7 +778,7 @@ class BudgetStore extends ChangeNotifier {
     _changed();
   }
 
-  // onglet « liste »
+  // "list" tab
   List<TabRow> listRows(String tabId) {
     final list = [
       for (final e in _tabRows(tabId))
@@ -826,7 +826,7 @@ class BudgetStore extends ChangeNotifier {
     return ListSummary(tab(tabId)?.start ?? 0, inn, out);
   }
 
-  // onglet « épargne » : un montant transféré par mois
+  // "savings" tab: one transferred amount per month
   Map<String, int> savingsAmounts(String tabId) => {
         for (final e in _tabRows(tabId))
           if (e.value['ym'] != null) e.value['ym'] as String: (e.value['agorot'] as num).toInt()
@@ -842,7 +842,7 @@ class BudgetStore extends ChangeNotifier {
     _put('items', id, {'tabId': tabId, 'ym': ym, 'agorot': agorot, 'dir': 'in', 'deleted': false});
   }
 
-  /// Onglet d'épargne qui reçoit le bouton « העברה לחיסכון » (le premier).
+  /// Savings tab that gets the "העברה לחיסכון" button (the first one).
   String? mainSavingsTab({bool create = true}) {
     for (final t in tabs()) {
       if (t.isSavings) return t.id;
@@ -850,8 +850,8 @@ class BudgetStore extends ChangeNotifier {
     return create ? addTab(defaultTabs.first.$2, 'savings') : null;
   }
 
-  /// Mois affichés : du premier mois jusqu'au plus tardif entre [until] et le
-  /// dernier mois qui contient des données.
+  /// Displayed months: from the first month to the later of [until] and the
+  /// last month that contains data.
   List<(int, int)> savingsMonths(String tabId, (int, int) until) {
     var last = ymIndex(until.$1, until.$2);
     final first = ymIndex(firstYear, firstMonth);
@@ -893,7 +893,7 @@ class BudgetStore extends ChangeNotifier {
     return (rows, SavingsTotals(start, ta, ts, tt, cumulative));
   }
 
-  // --------------------------------------------------------------- totaux
+  // --------------------------------------------------------------- totals
   Map<String, int> monthValues(String ym) {
     final out = <String, int>{};
     for (final c in categories()) {

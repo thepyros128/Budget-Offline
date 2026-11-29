@@ -21,7 +21,7 @@ Future<void> main() async {
   final sep = Platform.pathSeparator;
   final store = BudgetStore(file: File('${dir.path}${sep}budget.json'));
   await store.load();
-  // PC hors ligne : reprise unique des données de l'ancien logiciel (Python).
+  // Offline PC: one-time import of the data from the old (Python) software.
   if (offlineBuild && Platform.isWindows) await importLegacyIfNeeded(store);
   final auth = AuthService(apiKey: firebaseApiKey, file: File('${dir.path}${sep}auth.json'));
   await auth.load();
@@ -51,8 +51,8 @@ class NihoulApp extends StatelessWidget {
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,
       ],
-      // Mise en page de gauche à droite (textes et montants alignés à gauche) ;
-      // chaque texte hébreu garde son ordre de lecture (voir HText).
+      // Left-to-right layout (texts and amounts aligned left);
+      // each Hebrew text keeps its own reading order (see HText).
       builder: (context, child) => Directionality(textDirection: TextDirection.ltr, child: child!),
       theme: buildTheme(Brightness.light),
       darkTheme: buildTheme(Brightness.dark),
@@ -62,7 +62,7 @@ class NihoulApp extends StatelessWidget {
   }
 }
 
-/// Choisit l'écran : connexion, confirmation de l'adresse, ou budget.
+/// Chooses the screen: sign-in, address confirmation, or budget.
 class Root extends StatelessWidget {
   const Root({super.key, required this.store, required this.auth, required this.theme});
   final BudgetStore store;

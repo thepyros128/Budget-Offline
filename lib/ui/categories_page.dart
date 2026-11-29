@@ -5,7 +5,7 @@ import '../texts.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
-/// Gestion des revenus, des dépenses, et des noms des titres / lignes de total.
+/// Management of incomes, expenses, and the names of the titles / total lines.
 class CategoriesPage extends StatelessWidget {
   const CategoriesPage({super.key, required this.store});
   final BudgetStore store;
@@ -89,11 +89,11 @@ class _KindList extends StatelessWidget {
         const SizedBox(height: 8),
       ]),
       itemCount: cats.length,
-      // to = position d'insertion (avant suppression) : on la convertit en position finale
+      // to = insertion position (before removal): we convert it to the final position
       onReorder: (from, to) => store.reorderCategory(kind, from, to > from ? to - 1 : to),
       itemBuilder: (context, i) {
         final c = cats[i];
-        // appui long n'importe où sur la ligne (doigt ou souris) ; la poignée ⠿ glisse tout de suite
+        // long press anywhere on the row (finger or mouse); the ⠿ handle drags immediately
         return ReorderableDelayedDragStartListener(
           key: ValueKey(c.id),
           index: i,

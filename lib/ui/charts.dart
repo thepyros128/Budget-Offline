@@ -1,5 +1,5 @@
-/// Petits graphiques dessinés à la main (aucune bibliothèque supplémentaire).
-/// Montants en agorot.
+/// Small hand-drawn charts (no additional library).
+/// Amounts in agorot.
 library;
 
 import 'dart:math' as math;
@@ -54,7 +54,7 @@ void _text(Canvas c, String s, Offset at, TextStyle st, {double ax = 0, double a
   tp.paint(c, Offset(at.dx - tp.width * ax, at.dy - tp.height * ay));
 }
 
-/// Légende : carrés de couleur + noms.
+/// Legend: colored squares + names.
 class ChartLegend extends StatelessWidget {
   const ChartLegend(this.items, {super.key});
   final List<(String, Color)> items;
@@ -70,7 +70,7 @@ class ChartLegend extends StatelessWidget {
       ]);
 }
 
-// --------------------------------------------------------------- anneau
+// --------------------------------------------------------------- ring
 class DonutChart extends StatelessWidget {
   const DonutChart(this.items, {super.key, this.size = 170, this.centerTitle = ''});
   final List<(String, int, Color)> items;
@@ -126,7 +126,7 @@ class _DonutPainter extends CustomPainter {
   bool shouldRepaint(covariant _DonutPainter old) => true;
 }
 
-// ---------------------------------------------------- barres horizontales
+// ---------------------------------------------------- horizontal bars
 class HBarList extends StatelessWidget {
   const HBarList(this.items, {super.key});
   final List<(String, int, Color)> items;
@@ -164,7 +164,7 @@ class HBarList extends StatelessWidget {
   }
 }
 
-// ------------------------------------------------------- colonnes + courbe
+// ------------------------------------------------------- columns + curve
 class ColumnsChart extends StatelessWidget {
   const ColumnsChart({super.key, required this.labels, required this.series, this.line, this.height = 220});
   final List<String> labels;
@@ -265,7 +265,7 @@ class _ColumnsPainter extends CustomPainter {
   bool shouldRepaint(covariant _ColumnsPainter old) => true;
 }
 
-// ------------------------------------------------------- courbe avec surface
+// ------------------------------------------------------- curve with area
 class AreaLineChart extends StatelessWidget {
   const AreaLineChart({super.key, required this.labels, required this.values, required this.color, this.height = 200});
   final List<String> labels;
@@ -342,7 +342,7 @@ class _AreaPainter extends CustomPainter {
   bool shouldRepaint(covariant _AreaPainter old) => true;
 }
 
-// ------------------------------------------------------- barre « dépensé / reste »
+// ------------------------------------------------------- "spent / remaining" bar
 class SpendProgress extends StatelessWidget {
   const SpendProgress({super.key, required this.used, required this.total, required this.usedLabel, required this.leftLabel});
   final int used;

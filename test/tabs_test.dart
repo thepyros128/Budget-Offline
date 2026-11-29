@@ -12,20 +12,20 @@ BudgetStore fresh() => BudgetStore()
   ..ensureDefaultTabs();
 
 void main() {
-  test('premier mois = novembre 2026', () {
+  test('first month = November 2026', () {
     expect((firstYear, firstMonth), (2026, 11));
   });
 
-  test('onglets par défaut, une seule fois', () {
+  test('default tabs, only once', () {
     final s = fresh();
     expect(s.tabs().map((t) => (t.name, t.kind)), [for (final d in defaultTabs) (d.$2, d.$3)]);
     expect(s.ensureDefaultTabs(), isFalse);
     s.deleteTab(s.tabs().first.id);
-    expect(s.ensureDefaultTabs(), isFalse); // un onglet supprimé ne revient pas
+    expect(s.ensureDefaultTabs(), isFalse); // a deleted tab does not come back
     expect(s.tabs().length, 1);
   });
 
-  test('épargne : montants transférés et cumul', () {
+  test('savings: transferred amounts and running total', () {
     final s = fresh();
     final sav = s.mainSavingsTab()!;
     s.setAmount('2026-11', cid(s, 'משכורת 1'), 1000000);
@@ -41,12 +41,12 @@ void main() {
     expect(tot.cumulative, 2000000 + 600000 + 150000);
     s.setSavingsAmount(sav, '2026-11', null);
     expect(s.savingsAmounts(sav), isEmpty);
-    // les lignes d'onglet ne comptent jamais dans le budget du mois
+    // tab rows never count in the month's budget
     expect(s.totals('2026-11').expenses, 400000);
     expect(s.itemCount('2026-11', cid(s, 'שכירות')), 0);
   });
 
-  test('liste : départ − dépenses + entrées', () {
+  test('list: start − expenses + income', () {
     final s = fresh();
     final lst = s.tabs()[1].id;
     s.setTabStart(lst, 5000000);
@@ -62,7 +62,7 @@ void main() {
     expect(s.listSummary(lst).out, 450050);
   });
 
-  test('ajouter, renommer, déplacer, supprimer', () {
+  test('add, rename, move, delete', () {
     final s = fresh();
     final id = s.addTab('חופשה', 'list');
     s.renameTab(id, 'חופשה באילת');
@@ -87,14 +87,14 @@ void main() {
     expect(showDate('2027-03-15'), '15/03/2027');
   });
 
-  test('onglets synchronisés entre deux téléphones', () async {
+  test('tabs synced between two phones', () async {
     final remote = FakeRemote();
     final a = BudgetStore(), b = BudgetStore();
     final sa = SyncEngine(a, remote), sb = SyncEngine(b, remote);
     await sa.syncNow();
     await sb.syncNow();
     expect(a.tabs().length, 2);
-    expect(b.tabs().length, 2); // pas de doublon
+    expect(b.tabs().length, 2); // no duplicates
     final sav = a.mainSavingsTab()!;
     a.setSavingsAmount(sav, '2026-12', 300000);
     final lst = b.tabs()[1].id;
@@ -106,7 +106,7 @@ void main() {
     expect(b.savingsAmounts(sav)['2026-12'], 300000);
     expect(a.listSummary(lst).out, 99900);
     expect(a.tab(lst)!.name, 'רהיטים');
-    // suppression propagée, et pas recréée par l'autre appareil
+    // deletion propagated, and not recreated by the other device
     a.deleteTab(lst);
     await sa.syncNow();
     await sb.syncNow();
@@ -115,16 +115,16 @@ void main() {
     expect(b.tabs().length, 1);
   });
 
-  test('glisser-déposer : catégories et onglets', () {
+  test('drag and drop: categories and tabs', () {
     final s = fresh();
     final names = () => s.categories(kind: 'expense').map((c) => c.name).toList();
     final before = names();
-    s.reorderCategory('expense', 0, 5); // שכירות descend en 6e position
+    s.reorderCategory('expense', 0, 5); // שכירות moves down to 6th position
     expect(names()[5], before[0]);
     expect(names()[0], before[1]);
-    s.reorderCategory('expense', names().length - 1, 0); // la dernière remonte en tête
+    s.reorderCategory('expense', names().length - 1, 0); // the last one moves up to the top
     expect(names()[0], before.last);
-    s.reorderCategory('expense', 2, 99); // au-delà : à la fin
+    s.reorderCategory('expense', 2, 99); // beyond the end: goes to the end
     expect(names().last, isNot(before.last));
     final a = s.addTab('א', 'list');
     s.reorderTab(2, 0);

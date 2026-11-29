@@ -1,5 +1,5 @@
-/// Synchronisation : envoie les modifications locales, puis récupère celles des
-/// autres appareils. Fonctionne sans Internet (tout est gardé en attente).
+/// Synchronization: sends the local changes, then fetches those from the
+/// other devices. Works without Internet (everything is kept pending).
 library;
 
 import 'dart:async';
@@ -28,7 +28,7 @@ class SyncEngine extends ChangeNotifier {
   bool _running = false;
   bool _again = false;
 
-  /// Marge de recouvrement pour ne rien manquer (les doublons sont sans effet).
+  /// Overlap margin so that nothing is missed (duplicates have no effect).
   static const overlap = Duration(seconds: 10);
 
   bool get hasPending => store.outbox.isNotEmpty;
@@ -95,14 +95,14 @@ class SyncEngine extends ChangeNotifier {
   }
 
   Future<void> _once(RemoteStore r) async {
-    // 1. Envoyer ce qui attend
+    // 1. Send what is pending
     if (store.outbox.isNotEmpty) {
       final sent = Map<String, Map<String, dynamic>>.from(
           store.outbox.map((k, v) => MapEntry(k, Map<String, dynamic>.from(v))));
       await r.commit(sent);
       store.acknowledge(sent);
     }
-    // 2. Récupérer les changements des autres appareils
+    // 2. Fetch the changes from the other devices
     for (final col in collections) {
       final since = store.cursors[col];
       String? sinceIso;
@@ -118,7 +118,7 @@ class SyncEngine extends ChangeNotifier {
       }
       if (maxSeen != null) store.cursors[col] = maxSeen.toUtc().toIso8601String();
     }
-    // 3. Premier démarrage : catégories par défaut si le budget est vide partout
+    // 3. First start: default categories if the budget is empty everywhere
     if (!store.initialSyncDone) {
       store.initialSyncDone = true;
       if (!store.hasCategories) {
@@ -128,8 +128,8 @@ class SyncEngine extends ChangeNotifier {
         store.acknowledge(sent);
       }
     }
-    // 4. Onglets de départ (חיסכון, ריהוט הבית) si aucun appareil ne les a encore créés.
-    //    Seulement après avoir reçu les données du serveur, pour ne pas recréer un onglet supprimé ailleurs.
+    // 4. Starting tabs (חיסכון, ריהוט הבית) if no device has created them yet.
+    //    Only after receiving the server data, so as not to recreate a tab deleted elsewhere.
     if (!store.hasTabDocs && store.ensureDefaultTabs()) {
       final sent = Map<String, Map<String, dynamic>>.from(store.outbox);
       await r.commit(sent);

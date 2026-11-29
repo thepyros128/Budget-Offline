@@ -1,9 +1,9 @@
-/// Lecture (seule) d'un fichier SQLite, en Dart pur, sans bibliothèque native.
+/// Read-only access to a SQLite file, in pure Dart, with no native library.
 ///
-/// Sert uniquement à reprendre les données de l'ancien logiciel PC hors ligne
-/// (budget.db). Gère : taille de page, pages intérieures et feuilles des tables,
-/// pages de débordement, colonnes ajoutées plus tard (ALTER TABLE ADD COLUMN),
-/// colonne INTEGER PRIMARY KEY (= rowid).
+/// Used only to import the data from the old offline PC software
+/// (budget.db). Handles: page size, interior and leaf table pages,
+/// overflow pages, columns added later (ALTER TABLE ADD COLUMN),
+/// INTEGER PRIMARY KEY column (= rowid).
 library;
 
 import 'dart:convert';
@@ -22,20 +22,20 @@ class SqliteTable {
   final int rootPage;
   final List<String> columns;
 
-  /// Index de la colonne « INTEGER PRIMARY KEY » (stockée comme rowid), ou -1.
+  /// Index of the "INTEGER PRIMARY KEY" column (stored as the rowid), or -1.
   final int rowidColumn;
 }
 
 class SqliteReader {
   SqliteReader(this.bytes) {
     if (bytes.length < 100 || utf8.decode(bytes.sublist(0, 15), allowMalformed: true) != 'SQLite format 3') {
-      throw SqliteFormatException('pas un fichier SQLite');
+      throw SqliteFormatException('not a SQLite file');
     }
     final ps = _u16(16);
     pageSize = ps == 1 ? 65536 : ps;
     usable = pageSize - bytes[20];
     final enc = _u32(56);
-    if (enc > 1) throw SqliteFormatException('encodage de texte non pris en charge ($enc)');
+    if (enc > 1) throw SqliteFormatException('unsupported text encoding ($enc)');
     _loadSchema();
   }
 
@@ -48,11 +48,11 @@ class SqliteReader {
   int _u32(int o) => (bytes[o] << 24) | (bytes[o + 1] << 16) | (bytes[o + 2] << 8) | bytes[o + 3];
 
   int _pageStart(int page) {
-    if (page < 1 || page * pageSize > bytes.length) throw SqliteFormatException('page $page hors du fichier');
+    if (page < 1 || page * pageSize > bytes.length) throw SqliteFormatException('page $page is outside the file');
     return (page - 1) * pageSize;
   }
 
-  /// Varint SQLite : (valeur, nombre d'octets).
+  /// SQLite varint: (value, number of bytes).
   (int, int) _varint(int o) {
     var v = 0;
     for (var i = 0; i < 8; i++) {
@@ -64,20 +64,20 @@ class SqliteReader {
     return (v, 9);
   }
 
-  /// Toutes les lignes (rowid, valeurs) d'une table, par son numéro de page racine.
+  /// All rows (rowid, values) of a table, by its root page number.
   List<(int, List<Object?>)> _scan(int root) {
     final out = <(int, List<Object?>)>[];
     final stack = <int>[root];
     final seen = <int>{};
     while (stack.isNotEmpty) {
       final page = stack.removeLast();
-      if (!seen.add(page)) throw SqliteFormatException('boucle dans les pages');
+      if (!seen.add(page)) throw SqliteFormatException('loop in the pages');
       final start = _pageStart(page);
       final h = start + (page == 1 ? 100 : 0);
       final type = bytes[h];
       final n = _u16(h + 3);
       if (type == 0x05) {
-        // page intérieure : enfants de gauche puis pointeur de droite (ordre conservé)
+        // interior page: left children, then the right pointer (order preserved)
         final children = <int>[];
         for (var i = 0; i < n; i++) {
           final cell = start + _u16(h + 12 + 2 * i);
@@ -95,7 +95,7 @@ class SqliteReader {
           out.add((rowid, _record(_payload(o, size))));
         }
       } else {
-        throw SqliteFormatException('type de page inattendu ($type) page $page');
+        throw SqliteFormatException('unexpected page type ($type) on page $page');
       }
     }
     return out;
@@ -111,7 +111,7 @@ class SqliteReader {
     var next = _u32(o + local);
     var left = size - local;
     while (left > 0) {
-      if (next == 0) throw SqliteFormatException('débordement incomplet');
+      if (next == 0) throw SqliteFormatException('incomplete overflow');
       final s = _pageStart(next);
       final take = left < usable - 4 ? left : usable - 4;
       b.add(Uint8List.sublistView(bytes, s + 4, s + 4 + take));
@@ -144,7 +144,7 @@ class SqliteReader {
             v = (v << 8) | p[d + i];
           }
           final bits = len * 8;
-          if (bits < 64 && v >= (1 << (bits - 1))) v -= 1 << bits; // signe
+          if (bits < 64 && v >= (1 << (bits - 1))) v -= 1 << bits; // sign
           values.add(v);
           d += len;
         case 7:
@@ -161,14 +161,14 @@ class SqliteReader {
             values.add(t.isOdd ? utf8.decode(chunk, allowMalformed: true) : Uint8List.fromList(chunk));
             d += len;
           } else {
-            throw SqliteFormatException('type de valeur inconnu ($t)');
+            throw SqliteFormatException('unknown value type ($t)');
           }
       }
     }
     return values;
   }
 
-  // Lecteur « brut » sur un tampon (pour décoder un enregistrement sans en-tête de fichier).
+  // "Raw" reader over a buffer (to decode a record without a file header).
   SqliteReader._raw(this.bytes) {
     pageSize = 0;
     usable = 0;
@@ -188,8 +188,8 @@ class SqliteReader {
 
   bool hasTable(String name) => tables.containsKey(name);
 
-  /// Lignes d'une table sous forme {colonne: valeur}. Une colonne ajoutée après
-  /// l'écriture d'une ligne est absente de cette ligne (valeur null).
+  /// Rows of a table as {column: value}. A column added after
+  /// a row was written is absent from that row (null value).
   List<Map<String, Object?>> rows(String table) {
     final t = tables[table];
     if (t == null) return const [];
@@ -202,7 +202,7 @@ class SqliteReader {
     ];
   }
 
-  /// Noms des colonnes d'un « CREATE TABLE » (+ index de la colonne INTEGER PRIMARY KEY).
+  /// Column names of a "CREATE TABLE" (+ index of the INTEGER PRIMARY KEY column).
   static (List<String>, int) parseColumns(String sql) {
     final noComments = sql.replaceAll(RegExp(r'--[^\n]*'), '');
     final a = noComments.indexOf('(');

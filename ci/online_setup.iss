@@ -1,4 +1,4 @@
-﻿; Installateur de la version PC synchronisée (Inno Setup).
+﻿; Installer for the synced PC version (Inno Setup).
 #define AppVer GetEnv("APP_VERSION")
 #define AppTitle "ניהול תקציב (מסונכרן)"
 #define Exe "NihoulTaktzivOnline.exe"

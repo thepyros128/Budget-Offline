@@ -7,9 +7,9 @@ import 'month_page.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
-/// Onglet « גרפים » : deux vues, חודשי (le mois choisi) et שנתי (l'année civile).
-/// Seuls les montants de la vue du mois sont utilisés : les onglets
-/// (חיסכון, ריהוט הבית, ...) ne sont jamais comptés.
+/// "גרפים" tab: two views, חודשי (the chosen month) and שנתי (the calendar year).
+/// Only the amounts of the month view are used: the tabs
+/// (חיסכון, ריהוט הבית, ...) are never counted.
 class ChartsView extends StatelessWidget {
   const ChartsView({super.key, required this.store, required this.sel});
   final BudgetStore store;
@@ -34,7 +34,7 @@ class _ChartsBody extends StatelessWidget {
 
   bool get _yearly => store.local['chartMode'] == 'year';
 
-  /// Dépenses par catégorie (montants positifs), triées de la plus grande à la plus petite.
+  /// Expenses by category (positive amounts), sorted from largest to smallest.
   List<(String, int, Color)> _byCategory(Pal p, List<String> yms) {
     final sums = <String, int>{};
     for (final ym in yms) {

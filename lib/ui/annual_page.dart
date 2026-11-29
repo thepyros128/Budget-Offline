@@ -8,7 +8,7 @@ import 'save_file.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
-/// Bilan sur une année civile ou sur 12 mois à partir d'un mois choisi.
+/// Summary over a calendar year or over 12 months starting from a chosen month.
 class AnnualView extends StatefulWidget {
   const AnnualView({super.key, required this.store});
   final BudgetStore store;

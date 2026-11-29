@@ -1,7 +1,7 @@
-"""Ajustements Android après `flutter create` : nom hébreu, accès Internet,
-signature avec la clé fixe (sinon le téléphone refuserait les mises à jour).
-Avec --offline : version hors ligne à donner (autre identifiant d'application,
-sans accès Internet), installable à côté de la version synchronisée."""
+"""Android adjustments after `flutter create`: Hebrew name, Internet access,
+signing with the fixed key (otherwise the phone would refuse updates).
+With --offline: offline version to hand out (different application id,
+no Internet access), installable alongside the synced version."""
 import re
 import shutil
 import sys
@@ -55,7 +55,7 @@ android {
         g = g.replace('signingConfig = signingConfigs.getByName("debug")',
                       'signingConfig = signingConfigs.getByName("release")')
     kts.write_text(g, encoding="utf-8")
-    print("build.gradle.kts modifié")
+    print("build.gradle.kts modified")
 elif groovy.exists():
     g = groovy.read_text(encoding="utf-8")
     if "keystoreProperties" not in g:
@@ -76,7 +76,7 @@ android {
     }''', 1)
         g = g.replace("signingConfig signingConfigs.debug", "signingConfig signingConfigs.release")
     groovy.write_text(g, encoding="utf-8")
-    print("build.gradle modifié")
+    print("build.gradle modified")
 else:
-    raise SystemExit("fichier build.gradle introuvable")
-print(m[:0] + "manifeste modifié")
+    raise SystemExit("build.gradle file not found")
+print(m[:0] + "manifest modified")

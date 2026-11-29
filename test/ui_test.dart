@@ -53,7 +53,7 @@ Future<void> pumpIn(WidgetTester tester, Widget w, Brightness b) async {
 
 void main() {
   for (final b in Brightness.values) {
-    testWidgets('écrans ($b)', (tester) async {
+    testWidgets('screens ($b)', (tester) async {
       final s = sample();
       final sel = MonthSelection()..set(2027, 1);
       await pumpIn(tester, Scaffold(body: MonthView(store: s, sel: sel)), b);
@@ -90,14 +90,14 @@ void main() {
     expect(find.textContaining('הועבר לחיסכון'), findsOneWidget);
   });
 
-  testWidgets('poubelle : efface le montant et les achats, puis annuler', (tester) async {
+  testWidgets('trash can: clears the amount and purchases, then undo', (tester) async {
     final s = sample();
     final sel = MonthSelection()..set(2026, 12);
     String id(String n) => s.categories().firstWhere((c) => c.name == n).id;
     expect(s.itemCount('2026-12', id('קניות')), 1);
     await pumpIn(tester, Scaffold(body: MonthView(store: s, sel: sel)), Brightness.light);
     final bins = find.byIcon(Icons.delete_outline);
-    // l'ordre des lignes : משכורות, puis שכירות, חשמל, ..., קניות
+    // row order: משכורות, then שכירות, חשמל, ..., קניות
     await tester.scrollUntilVisible(find.text('קניות'), 200, scrollable: find.byType(Scrollable).first);
     await tester.pumpAndSettle();
     final shopping = find.ancestor(of: find.text('קניות'), matching: find.byType(Row)).first;
@@ -112,7 +112,7 @@ void main() {
     expect(bins, findsWidgets);
   });
 
-  testWidgets('copie sur plusieurs mois', (tester) async {
+  testWidgets('copy to several months', (tester) async {
     final s = sample();
     final sel = MonthSelection()..set(2027, 4);
     String id(String n) => s.categories().firstWhere((c) => c.name == n).id;
@@ -128,7 +128,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('העתקה'));
     await tester.pumpAndSettle();
-    // 2027-05 existe déjà (données d'exemple) : on remplace
+    // 2027-05 already exists (sample data): replace
     if (find.text('החלפה').evaluate().isNotEmpty) {
       await tester.tap(find.text('החלפה'));
       await tester.pumpAndSettle();
@@ -139,7 +139,7 @@ void main() {
     expect(s.amount('2027-08', id('שכירות')), isNull);
   });
 
-  testWidgets('glisser une catégorie avec la poignée', (tester) async {
+  testWidgets('drag a category with the handle', (tester) async {
     final s = sample();
     await pumpIn(tester, CategoriesPage(store: s), Brightness.light);
     await tester.tap(find.text('הוצאות').first);
@@ -159,9 +159,9 @@ void main() {
     expect(after.toSet(), before.toSet());
   });
 
-  testWidgets('graphiques : vue mensuelle et annuelle, sans les onglets', (tester) async {
+  testWidgets('charts: monthly and yearly view, without the tabs', (tester) async {
     final s = sample();
-    // une grosse dépense dans ריהוט הבית : ne doit apparaître dans aucun graphique
+    // a big expense in ריהוט הבית: must not appear in any chart
     s.addListRow(s.tabs()[1].id, 9999900, date: '2026-12-01', note: 'ספה');
     final sel = MonthSelection()..set(2026, 12);
     await pumpIn(tester, Scaffold(body: ChartsView(store: s, sel: sel)), Brightness.dark);
@@ -176,7 +176,7 @@ void main() {
     expect(find.text('2027'), findsOneWidget);
   });
 
-  testWidgets('מחשבון : saisir un achat avec un magasin', (tester) async {
+  testWidgets('מחשבון : enter a purchase with a store', (tester) async {
     final s = sample();
     final cat = s.categories().firstWhere((c) => c.name == 'קניות');
     await pumpIn(tester, CalculatorPage(store: s, year: 2027, month: 6, category: cat), Brightness.light);
@@ -186,8 +186,8 @@ void main() {
     await tester.pumpAndSettle();
     final it = s.items('2027-06', cat.id).single;
     expect((it.store, it.agorot), ('test', 12050));
-    expect(s.savedStores(), contains('test')); // le nouveau magasin entre dans la liste
-    // la carte du magasin, puis la page de ses achats
+    expect(s.savedStores(), contains('test')); // the new store is added to the list
+    // the store card, then the page of its purchases
     await tester.tap(find.text('test').first);
     await tester.pumpAndSettle();
     expect(find.text('test – קניות'), findsOneWidget);
@@ -197,7 +197,7 @@ void main() {
     expect(s.storeItems('2027-06', cat.id, 'test').length, 2);
   });
 
-  testWidgets('autres catégories : pas d\'écran des magasins', (tester) async {
+  testWidgets('other categories: no stores screen', (tester) async {
     final s = sample();
     final cat = s.categories().firstWhere((c) => c.name == 'חשמל');
     await pumpIn(tester, CalculatorPage(store: s, year: 2027, month: 6, category: cat), Brightness.light);

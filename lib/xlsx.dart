@@ -1,13 +1,13 @@
-/// Petit générateur de classeurs Excel (.xlsx), sans dépendance externe.
-/// Textes alignés à gauche (lecture de droite à gauche pour l'hébreu),
-/// montants numériques au format « #,##0.00 ₪ ».
+/// Small generator of Excel workbooks (.xlsx), with no external dependency.
+/// Texts aligned left (right-to-left reading for Hebrew),
+/// numeric amounts in the format "#,##0.00 ₪".
 library;
 
 import 'dart:convert';
 import 'dart:typed_data';
 
 class XCell {
-  final Object? value; // String, int (agorot -> converti par l'appelant), double, null
+  final Object? value; // String, int (agorot -> converted by the caller), double, null
   final bool bold;
   final bool money;
   final bool header;
@@ -44,7 +44,7 @@ String _sheetName(String n) {
   return s.length > 31 ? s.substring(0, 31) : s;
 }
 
-// styles : 0 normal, 1 texte, 2 texte gras, 3 montant, 4 montant gras, 5 en-tête (gras + fond)
+// styles: 0 normal, 1 text, 2 bold text, 3 amount, 4 bold amount, 5 header (bold + background)
 int _style(XCell c) {
   if (c.money) return c.bold || c.header ? 4 : 3;
   if (c.header) return 5;
@@ -162,7 +162,7 @@ int crc32(List<int> data) {
   return c ^ 0xFFFFFFFF;
 }
 
-/// Archive ZIP sans compression (méthode « stored »), suffisante pour Excel.
+/// ZIP archive without compression ("stored" method), sufficient for Excel.
 Uint8List buildZip(Map<String, List<int>> files) {
   final out = BytesBuilder();
   final central = BytesBuilder();
@@ -175,7 +175,7 @@ Uint8List buildZip(Map<String, List<int>> files) {
     final offset = out.length;
     u32(out, 0x04034b50);
     u16(out, 20);
-    u16(out, 0x0800); // noms en UTF-8
+    u16(out, 0x0800); // names in UTF-8
     u16(out, 0); // stored
     u16(out, 0);
     u16(out, 0x21);

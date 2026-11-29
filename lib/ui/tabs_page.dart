@@ -32,7 +32,7 @@ Future<void> renameTabDialog(BuildContext context, BudgetStore store, TabInfo ta
   store.renameTab(tab.id, name);
 }
 
-/// Création : nom + modèle (épargne mois par mois ou liste avec montant de départ).
+/// Creation: name + template (month-by-month savings or list with a starting amount).
 Future<String?> newTabDialog(BuildContext context, BudgetStore store) async {
   final ctl = TextEditingController();
   var kind = 'list';
@@ -79,7 +79,7 @@ void openTab(BuildContext context, BudgetStore store, String id) {
   Navigator.push(context, MaterialPageRoute(builder: (_) => TabPage(store: store, tabId: id)));
 }
 
-/// Onglet « לשוניות » : la liste des onglets ajoutés (חיסכון, ריהוט הבית, ...).
+/// "לשוניות" tab: the list of added tabs (חיסכון, ריהוט הבית, ...).
 class TabsView extends StatelessWidget {
   const TabsView({super.key, required this.store});
   final BudgetStore store;
@@ -188,7 +188,7 @@ class TabsView extends StatelessWidget {
       );
 }
 
-/// Page d'un onglet (épargne ou liste).
+/// Page of a tab (savings or list).
 class TabPage extends StatelessWidget {
   const TabPage({super.key, required this.store, required this.tabId});
   final BudgetStore store;

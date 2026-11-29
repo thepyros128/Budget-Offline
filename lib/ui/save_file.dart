@@ -4,8 +4,8 @@ import 'dart:typed_data';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
-/// Android : propose de partager / enregistrer le fichier (Drive, WhatsApp, Fichiers…).
-/// Windows : enregistre dans « Téléchargements » et renvoie le chemin.
+/// Android: offers to share / save the file (Drive, WhatsApp, Files…).
+/// Windows: saves into "Downloads" and returns the path.
 Future<String?> saveOrShare(Uint8List bytes, String fileName) async {
   if (Platform.isAndroid || Platform.isIOS) {
     final dir = await getTemporaryDirectory();

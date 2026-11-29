@@ -2,7 +2,7 @@ import 'package:budget_mobile/money.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  test('saisies acceptées', () {
+  test('accepted inputs', () {
     expect(parseAmount(''), isNull);
     expect(parseAmount('   '), isNull);
     expect(parseAmount('12000'), 1200000);
@@ -16,13 +16,13 @@ void main() {
     expect(parseAmount('-300'), -30000);
   });
 
-  test('saisies refusées', () {
+  test('rejected inputs', () {
     for (final bad in ['abc', '12a', '1.2.3', '1,234,5', '12.345', '--5']) {
       expect(() => parseAmount(bad), throwsA(isA<InvalidAmount>()), reason: bad);
     }
   });
 
-  test('additions dans la case', () {
+  test('additions in the cell', () {
     expect(parseExpression('1200+350'), 155000);
     expect(parseExpression('1 200 + 350,50 - 20'), 153050);
     expect(parseExpression('1200+'), 120000);
@@ -33,11 +33,11 @@ void main() {
     }
   });
 
-  test('pas d\'erreur d\'arrondi', () {
+  test('no rounding error', () {
     expect(parseAmount('0.1')! + parseAmount('0.2')!, parseAmount('0.3'));
   });
 
-  test('affichage', () {
+  test('display', () {
     expect(formatAmount(1330000), '13,300.00 ₪');
     expect(formatAmount(-30000), '-300.00 ₪');
     expect(formatAmount(null), '0.00 ₪');

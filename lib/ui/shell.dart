@@ -13,7 +13,7 @@ import 'tabs_page.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
-/// Thème choisi sur cet appareil (clair / sombre), retenu dans les préférences locales.
+/// Theme chosen on this device (light / dark), kept in the local preferences.
 class ThemeController extends ValueNotifier<ThemeMode> {
   ThemeController(this.store) : super(store.local['theme'] == 'dark' ? ThemeMode.dark : ThemeMode.light);
   final BudgetStore store;
@@ -24,7 +24,7 @@ class ThemeController extends ValueNotifier<ThemeMode> {
   }
 }
 
-/// Écran principal : barre du haut + quatre onglets en bas
+/// Main screen: top bar + four tabs at the bottom
 /// (תצוגה חודשית, סיכום שנתי, גרפים, לשוניות).
 class Shell extends StatefulWidget {
   const Shell({super.key, required this.store, required this.sync, this.auth, required this.theme});
@@ -154,7 +154,7 @@ class _ShellState extends State<Shell> {
               ),
             ],
           ),
-          // Sur un grand écran (PC), le contenu reste centré avec une largeur confortable.
+          // On a large screen (PC), the content stays centered with a comfortable width.
           body: Align(
             alignment: Alignment.topCenter,
             child: ConstrainedBox(
