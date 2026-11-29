@@ -1,0 +1,20 @@
+name: versions-hors-ligne
+on:
+  push:
+    branches: [hors-ligne]
+permissions:
+  contents: write
+jobs:
+  publier:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Publier les deux versions hors ligne ensemble
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="hors-ligne-$(date +%Y%m%d-%H%M)"
+          gh release create --repo "$GITHUB_REPOSITORY" "$TAG" NihoulTaktziv-offline.apk NihoulTaktziv-Offline-Setup.exe \
+            --target hors-ligne --latest --title "ניהול תקציב – versions hors ligne" \
+            --notes "NihoulTaktziv-offline.apk : telephone hors ligne (2.7.0). NihoulTaktziv-Offline-Setup.exe : PC hors ligne (2.3.0). Aucune connexion, les donnees restent sur l'appareil."
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets -q '.assets[].name'
