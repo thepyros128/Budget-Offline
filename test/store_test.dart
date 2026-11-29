@@ -143,6 +143,41 @@ void main() {
     expect(s.amount(ym, k), 10000 + 6000 + 2500 + 790);
   });
 
+  test('receipts from the shopping app: one line per budget category, under the store', () {
+    final s = fresh();
+    final k = id(s, 'קניות');
+    final other = id(s, 'חשמל');
+    s.addStore('אושר עד');
+    s.addItem(ym, k, 1000, store: 'אושר עד');
+    // ticket with a store: 'קבלה – store', receipt total per category
+    s.applyRemote('items', 'shop_rcptabc_1',
+        {'ym': ym, 'categoryId': k, 'day': 12, 'note': 'קבלה – אושר עד', 'agorot': 45670, 'deleted': false,
+          'source': 'courses', 'store': 'אושר עד'});
+    // same ticket, another budget category
+    s.applyRemote('items', 'shop_rcptabc_2',
+        {'ym': ym, 'categoryId': other, 'day': 12, 'note': 'קבלה – אושר עד', 'agorot': 2990, 'deleted': false,
+          'source': 'courses', 'store': 'אושר עד'});
+    // ticket without a store
+    s.applyRemote('items', 'shop_rcptdef_1',
+        {'ym': ym, 'categoryId': k, 'day': 13, 'note': 'קבלה', 'agorot': 1500, 'deleted': false,
+          'source': 'courses', 'store': ''});
+    final osher = s.storeItems(ym, k, 'אושר עד');
+    expect(osher.length, 2);
+    final receipt = osher.firstWhere((i) => i.fromCourses);
+    expect(receipt.displayNote, 'קבלה');
+    expect(receipt.day, 12);
+    expect(s.storeTotals(ym, k).firstWhere((e) => e.$1 == 'אושר עד').$2, 1000 + 45670);
+    expect(s.storeItems(ym, k, '').single.displayNote, 'קבלה');
+    expect(s.amount(ym, k), 1000 + 45670 + 1500);
+    expect(s.amount(ym, other), 2990);
+    expect(s.storesFor(ym, k), contains('אושר עד'));
+    // ticket cancelled in the shopping app
+    s.applyRemote('items', 'shop_rcptabc_1',
+        {'ym': ym, 'categoryId': k, 'day': 12, 'note': 'קבלה – אושר עד', 'agorot': 45670, 'deleted': true,
+          'source': 'courses', 'store': 'אושר עד'});
+    expect(s.amount(ym, k), 1000 + 1500);
+  });
+
   test('store list: add, following months, rename, remove', () {
     final s = fresh();
     final k = id(s, 'קניות');

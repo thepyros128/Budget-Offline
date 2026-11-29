@@ -9,11 +9,14 @@ They never talk to each other directly. This file is the contract: check it befo
 |---|---|---|---|
 | `settings/store_<id>` | both | both | `type='shop_store'`, `name`, `order` (number), `deleted` |
 | `items/shop_<product>_<n>` | shopping | budget | `ym` ('YYYY-MM'), `categoryId`, `day` (1–31 or null), `note` ('product – store' or 'product'), `agorot` (integer), `store`, `source='courses'`, `deleted` |
+| `items/shop_rcpt<receipt>_<n>` | shopping | budget | photographed receipt: **one line per receipt and per budget category**, same fields as above; `note` = 'קבלה – store' (or 'קבלה' without a store), `agorot` = total of the receipt's purchases in that category. Products of a receipt have **no** line of their own (no double counting). |
 | `items/<id>` (purchases entered in the budget) | budget | shopping (totals) | `ym`, `categoryId`, `day`, `note`, `agorot`, `store`, `deleted` |
 | `entries/<ym>_<category>` | budget (shopping: only to keep an amount already typed) | both | `ym`, `categoryId`, `agorot` (or null), `deleted` |
 | `categories/<id>` | budget | shopping (read only) | `name`, `kind` ('income'/'expense'), `order`, `archived`, `deleted` |
-| `settings/shop_sec_*`, `shop_p_*`, `shop_img_*`, `shop_h_*` | shopping | budget reads only `store` of `shop_product` | shopping only |
+| `settings/shop_sec_*`, `shop_p_*`, `shop_img_*`, `shop_h_*`, `shop_rcpt_*` | shopping | budget reads only `store` of `shop_product` | shopping only |
 | `settings/tab_*`, `settings/labels` | budget | — | budget only |
+
+In the budget, a shopping line (`source='courses'`) appears in its category's calculator, under its store (`store`; empty = "no store"), with the note shown without "– store" (e.g. "קבלה").
 
 Groceries category (קניות): id **`def_exp_05`** (the budget also recognises it by name). A budget category named after a store receives that store's purchases directly.
 
