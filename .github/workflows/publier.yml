@@ -1,0 +1,20 @@
+name: offline-release
+on:
+  push:
+    branches: [hors-ligne]
+permissions:
+  contents: write
+jobs:
+  publier:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Publish both offline versions together
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="offline-$(date +%Y%m%d-%H%M)"
+          gh release create --repo "$GITHUB_REPOSITORY" "$TAG" NihoulTaktziv-offline.apk NihoulTaktziv-Offline-Setup.exe \
+            --target hors-ligne --latest --title "Nihoul Taktziv – offline versions 2.8.0" \
+            --notes "NihoulTaktziv-offline.apk: Android phone, offline. NihoulTaktziv-Offline-Setup.exe: Windows PC, offline (replaces the previous desktop app and imports its data). No account, no internet connection: data stays on the device."
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets -q '.assets[].name'
