@@ -1,20 +1,20 @@
-/// Projet Firebase du foyer (identifiants publics : la sécurité est assurée par
-/// les règles Firestore, qui n'autorisent que les adresses ci-dessous).
+/// The household's Firebase project (public identifiers: security is provided by
+/// the Firestore rules, which only allow the addresses below).
 library;
 
-// Copier ce fichier en lib/config.dart et le remplir (lib/config.dart n'est jamais publié).
+// Copy this file to lib/config.dart and fill it in (lib/config.dart is never published).
 
-const firebaseApiKey = ''  // clé « Web API Key » de votre projet Firebase;
-const firebaseProjectId = ''  // identifiant de votre projet Firebase;
+const firebaseApiKey = '';  // your Firebase project's Web API key
+const firebaseProjectId = '';  // your Firebase project ID
 
-/// Seules ces adresses peuvent créer un compte dans l'application.
-const allowedEmails = <String>['adresse1@example.com', 'adresse2@example.com'];
+/// Only these addresses can create an account in the app.
+const allowedEmails = <String>['address1@example.com', 'address2@example.com'];
 
-/// Identifiant du budget partagé dans Firestore : budgets/main/…
+/// Id of the shared budget in Firestore: budgets/main/…
 const budgetId = 'main';
 
-/// Version « hors ligne » à donner à des amis : fabriquée avec --dart-define=OFFLINE=true.
-/// Aucune connexion, aucune synchronisation : les données restent sur le téléphone.
+/// "Offline" version to give to friends: built with --dart-define=OFFLINE=true.
+/// No sign-in, no synchronization: the data stays on the phone.
 const offlineBuild = bool.fromEnvironment('OFFLINE');
 
 bool get syncConfigured => !offlineBuild && firebaseApiKey.isNotEmpty && firebaseProjectId.isNotEmpty;

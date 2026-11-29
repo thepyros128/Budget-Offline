@@ -16,7 +16,7 @@ Code version: **2.8.0**.
 | PC, offline (Windows installer) | https://github.com/thepyros128/Budget-Offline/releases/latest/download/NihoulTaktziv-Offline-Setup.exe |
 
 No account and no internet connection: the data stays on the device.
-User guide in Hebrew: [README-OFFLINE-HE.md](README-OFFLINE-HE.md) and [Guide-Telephone-HE.pdf](Guide-Telephone-HE.pdf).
+User guide: [English](docs/offline-guide-en.md) · [Hebrew](docs/offline-guide-he.md) · [Hebrew, PDF](docs/phone-guide-he.pdf).
 
 ## Features
 - Month view: income and expenses by category, a calculator (מחשבון) to enter several purchases per category, copy to the next 1–12 months, one-click delete with undo, Excel export.
@@ -42,5 +42,4 @@ User guide in Hebrew: [README-OFFLINE-HE.md](README-OFFLINE-HE.md) and [Guide-Te
 | `lib/export.dart`, `lib/xlsx.dart` | Excel export |
 | `ci/`, `tool/` | Android and Windows build scripts (Inno Setup installers) |
 | `test/` | tests |
-
-Note: comments inside the code are written in French.
+| `docs/` | user guides (English and Hebrew) |
