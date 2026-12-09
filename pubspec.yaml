@@ -1,7 +1,7 @@
 name: budget_mobile
 description: "ניהול תקציב — synced household budget (Android and Windows)."
 publish_to: 'none'
-version: 2.8.0+1
+version: 2.8.1+1
 
 environment:
   sdk: ">=3.4.0 <4.0.0"
