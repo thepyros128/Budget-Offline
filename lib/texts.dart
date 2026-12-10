@@ -4,7 +4,7 @@ library;
 import 'config.dart';
 
 const appName = 'ניהול תקציב';
-const appVersion = '2.8.0';
+const appVersion = '2.8.2';
 
 const months = <int, String>{
   1: 'ינואר', 2: 'פברואר', 3: 'מרץ', 4: 'אפריל', 5: 'מאי', 6: 'יוני',

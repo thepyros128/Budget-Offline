@@ -25,6 +25,7 @@ step "build apk" flutter build apk --release --build-number="${GITHUB_RUN_NUMBER
 if [ "$FAILED" = 0 ]; then
   cp build/app/outputs/flutter-apk/app-release.apk /tmp/app-release.apk
 fi
+step "security apk online" bash ci/security_checks.sh apk /tmp/app-release.apk online
 # Offline version (to give to friends): no account, no Internet, no first names
 step "patch offline" python3 tool/patch_android.py --offline
 step "tests offline" flutter test --dart-define=OFFLINE=true test/offline_test.dart
@@ -34,5 +35,6 @@ if [ "$FAILED" = 0 ]; then
   grep -c "INTERNET" android/app/src/main/AndroidManifest.xml >> "$LOG" || true
   grep '^version:' pubspec.yaml | sed 's/version: *//; s/+.*//' > /tmp/app-version.txt
 fi
+step "security apk offline" bash ci/security_checks.sh apk /tmp/app-offline.apk offline
 echo "$FAILED" > ci-out/failed
 cat "$SUM"

@@ -60,6 +60,7 @@ step "runtime" copy_runtime
 step "installer" make_setup ci/online_setup.iss
 step "build windows offline" offline_build
 step "runtime offline" copy_runtime
+step "security windows offline" bash ci/security_checks.sh dir build/windows/x64/runner/Release offline
 step "offline import test" smoke_offline
 step "offline installer" make_setup ci/offline_setup.iss
 ls -la ci-out >> "$LOG" 2>&1

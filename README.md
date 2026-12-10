@@ -6,7 +6,7 @@ One codebase builds four versions: phone and PC, **synced** (Firebase) or **offl
 This is the public version of the code: **no keys, no passwords, no e-mail addresses, no budget data**.
 Secret files are listed in `.gitignore` and are never published.
 
-Code version: **2.8.0**.
+Code version: **2.8.2**.
 
 ## Download the offline versions (free for everyone)
 
