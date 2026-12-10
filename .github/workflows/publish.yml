@@ -15,6 +15,6 @@ jobs:
         run: |
           TAG="offline-$(date +%Y%m%d-%H%M)"
           gh release create --repo "$GITHUB_REPOSITORY" "$TAG" NihoulTaktziv-offline.apk NihoulTaktziv-Offline-Setup.exe \
-            --target downloads --latest --title "Nihoul Taktziv – offline versions 2.8.0" \
+            --target downloads --latest --title "Nihoul Taktziv – offline versions 2.8.2" \
             --notes "NihoulTaktziv-offline.apk: Android phone, offline. NihoulTaktziv-Offline-Setup.exe: Windows PC, offline (replaces the previous desktop app and imports its data). No account, no internet connection: data stays on the device."
           gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets -q '.assets[].name'
