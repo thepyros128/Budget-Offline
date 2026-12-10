@@ -4,7 +4,7 @@ library;
 import 'config.dart';
 
 const appName = 'ניהול תקציב';
-const appVersion = '2.8.2';
+const appVersion = '2.9.0';
 
 const months = <int, String>{
   1: 'ינואר', 2: 'פברואר', 3: 'מרץ', 4: 'אפריל', 5: 'מאי', 6: 'יוני',
@@ -102,6 +102,15 @@ const kTexts = <String, String>{
   'list_empty': 'עדיין אין שורות.',
   'list_add': 'הוספת שורה',
   'list_edit': 'עריכת שורה',
+  'rc_title': 'קבלה / חשבונית',
+  'rc_camera': 'צילום',
+  'rc_gallery': 'בחירת תמונה',
+  'rc_replace': 'החלפה',
+  'rc_remove': 'הסרה',
+  'rc_view': 'הצגת הקבלה',
+  'rc_error': 'לא ניתן לפתוח את התמונה',
+  'rc_none': 'לא צורפה תמונה (לא חובה)',
+  'rc_close': 'סגירה',
   'bad_date': 'התאריך אינו תקין (למשל 15/03/2027).',
   'date_hint': 'יום/חודש/שנה (לא חובה)',
   'row_delete_q': 'למחוק את השורה של {a}?',

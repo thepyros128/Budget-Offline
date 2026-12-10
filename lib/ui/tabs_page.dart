@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../export.dart';
@@ -5,6 +6,7 @@ import '../money.dart';
 import '../store.dart';
 import '../texts.dart';
 import 'charts.dart';
+import 'receipt_photo.dart';
 import 'save_file.dart';
 import 'theme.dart';
 import 'widgets.dart';
@@ -298,18 +300,20 @@ class _ListBody extends StatelessWidget {
   final TabInfo tab;
 
   Future<void> _edit(BuildContext context, [TabRow? row]) async {
-    final res = await showModalBottomSheet<(int, String?, String, bool)>(
+    final res = await showModalBottomSheet<(int, String?, String, bool, bool, Uint8List?)>(
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
-      builder: (c) => _RowForm(row: row),
+      builder: (c) => _RowForm(row: row, photo: store.imageBytes(row?.imageId)),
     );
     if (res == null) return;
-    final (agorot, date, note, isIn) = res;
+    final (agorot, date, note, isIn, photoChanged, photo) = res;
+    // photo: unchanged = same id; changed = new photo saved, or none
+    final imageId = !photoChanged ? row?.imageId : (photo == null ? null : store.putImage(photo));
     if (row == null) {
-      store.addListRow(tab.id, agorot, date: date, note: note, isIn: isIn);
+      store.addListRow(tab.id, agorot, date: date, note: note, isIn: isIn, imageId: imageId);
     } else {
-      store.updateListRow(row.id, agorot, date: date, note: note, isIn: isIn);
+      store.updateListRow(row.id, agorot, date: date, note: note, isIn: isIn, imageId: imageId);
     }
   }
 
@@ -360,6 +364,11 @@ class _ListBody extends StatelessWidget {
                 title: HText(r.note.isEmpty ? (r.isIn ? t('dir_in') : t('dir_out')) : r.note),
                 subtitle: Text(showDate(r.date), textDirection: TextDirection.ltr),
                 trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                  if (store.imageBytes(r.imageId) case final photo?)
+                    IconButton(
+                        icon: const Icon(Icons.receipt_long),
+                        tooltip: t('rc_view'),
+                        onPressed: () => showReceiptPhoto(context, photo)),
                   Text('${r.isIn ? '+' : '−'}${formatAmount(r.agorot)}',
                       textDirection: TextDirection.ltr,
                       style: TextStyle(fontWeight: FontWeight.w600, color: r.isIn ? p.green : null)),
@@ -385,8 +394,10 @@ class _ListBody extends StatelessWidget {
 }
 
 class _RowForm extends StatefulWidget {
-  const _RowForm({this.row});
+  const _RowForm({this.row, this.photo});
   final TabRow? row;
+  /// Photo already attached to the row (to show, replace or remove).
+  final Uint8List? photo;
 
   @override
   State<_RowForm> createState() => _RowFormState();
@@ -398,6 +409,9 @@ class _RowFormState extends State<_RowForm> {
   late final TextEditingController _amount;
   late bool _isIn;
   String? _error;
+  Uint8List? _photo;
+  bool _photoChanged = false;
+  bool _busy = false;
 
   @override
   void initState() {
@@ -411,6 +425,77 @@ class _RowFormState extends State<_RowForm> {
     _note = TextEditingController(text: r?.note ?? '');
     _amount = TextEditingController(text: r == null ? '' : formatPlain(r.agorot));
     _isIn = r?.isIn ?? false;
+    _photo = widget.photo;
+  }
+
+  Future<void> _pick(bool camera) async {
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final p = await pickReceiptPhoto(camera: camera);
+      if (p != null && mounted) {
+        setState(() {
+          _photo = p;
+          _photoChanged = true;
+        });
+      }
+    } catch (_) {
+      if (mounted) setState(() => _error = t('rc_error'));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Widget _photoPart(BuildContext context) {
+    final photo = _photo;
+    final buttons = <Widget>[
+      if (cameraAvailable)
+        OutlinedButton.icon(
+            onPressed: _busy ? null : () => _pick(true),
+            icon: const Icon(Icons.photo_camera_outlined),
+            label: HText(t('rc_camera'))),
+      OutlinedButton.icon(
+          onPressed: _busy ? null : () => _pick(false),
+          icon: const Icon(Icons.image_outlined),
+          label: HText(t('rc_gallery'))),
+    ];
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      HText(t('rc_title'), style: const TextStyle(fontWeight: FontWeight.w600)),
+      const SizedBox(height: 6),
+      if (_busy)
+        const Center(child: Padding(padding: EdgeInsets.all(8), child: CircularProgressIndicator()))
+      else if (photo == null) ...[
+        Wrap(spacing: 8, runSpacing: 8, children: buttons),
+        const SizedBox(height: 4),
+        HText(t('rc_none'), style: TextStyle(color: pal(context).muted, fontSize: 12)),
+      ] else
+        Row(children: [
+          InkWell(
+            onTap: () => showReceiptPhoto(context, photo),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(8),
+              child: Image.memory(photo, height: 96, width: 96, fit: BoxFit.cover),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Wrap(spacing: 8, runSpacing: 8, children: [
+              ...buttons.take(cameraAvailable ? 1 : 0),
+              OutlinedButton.icon(
+                  onPressed: () => _pick(false), icon: const Icon(Icons.swap_horiz), label: HText(t('rc_replace'))),
+              OutlinedButton.icon(
+                  onPressed: () => setState(() {
+                        _photo = null;
+                        _photoChanged = true;
+                      }),
+                  icon: const Icon(Icons.delete_outline),
+                  label: HText(t('rc_remove'))),
+            ]),
+          ),
+        ]),
+    ]);
   }
 
   @override
@@ -440,14 +525,15 @@ class _RowFormState extends State<_RowForm> {
       setState(() => _error = t('bad_date'));
       return;
     }
-    Navigator.pop(context, (a, d, _note.text.trim(), _isIn));
+    Navigator.pop(context, (a, d, _note.text.trim(), _isIn, _photoChanged, _photo));
   }
 
   @override
   Widget build(BuildContext context) {
     return Padding(
       padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + MediaQuery.of(context).viewInsets.bottom),
-      child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      child: SingleChildScrollView(
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         HText(widget.row == null ? t('list_add') : t('list_edit'),
             style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
         const SizedBox(height: 12),
@@ -482,11 +568,13 @@ class _RowFormState extends State<_RowForm> {
           textDirection: TextDirection.ltr,
           decoration: InputDecoration(labelText: t('col_date'), helperText: t('date_hint')),
         ),
+        const SizedBox(height: 12),
+        _photoPart(context),
         if (_error != null)
           Padding(padding: const EdgeInsets.only(top: 8), child: HText(_error!, style: TextStyle(color: pal(context).red))),
         const SizedBox(height: 14),
-        FilledButton(onPressed: _submit, child: HText(widget.row == null ? t('c_add') : t('c_save_edit'))),
-      ]),
+        FilledButton(onPressed: _busy ? null : _submit, child: HText(widget.row == null ? t('c_add') : t('c_save_edit'))),
+      ])),
     );
   }
 }

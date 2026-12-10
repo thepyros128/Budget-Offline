@@ -92,3 +92,16 @@ android {
 else:
     raise SystemExit("build.gradle file not found")
 print(m[:0] + "manifest modified")
+
+# Android lint crashes on a plugin's sources (image_picker, lint bug with this JDK): the
+# release "lint vital" check is not needed to build, so it is switched off for all modules.
+for root_gradle in (android / "build.gradle.kts", android / "build.gradle"):
+    if root_gradle.exists():
+        rg = root_gradle.read_text(encoding="utf-8")
+        if "lintVital" not in rg:
+            rg += """
+subprojects {
+    tasks.matching { it.name.startsWith("lintVital") }.configureEach { enabled = false }
+}
+"""
+            root_gradle.write_text(rg, encoding="utf-8")

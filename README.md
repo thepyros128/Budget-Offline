@@ -6,7 +6,7 @@ One codebase builds four versions: phone and PC, **synced** (Firebase) or **offl
 This is the public version of the code: **no keys, no passwords, no e-mail addresses, no budget data**.
 Secret files are listed in `.gitignore` and are never published.
 
-Code version: **2.8.2**.
+Code version: **2.9.0**.
 
 ## Download the offline versions (free for everyone)
 
@@ -22,6 +22,7 @@ User guide: [English](docs/offline-guide-en.md) · [Hebrew](docs/offline-guide-h
 - Month view: income and expenses by category, a calculator (מחשבון) to enter several purchases per category, copy to the next 1–12 months, one-click delete with undo, Excel export.
 - The calculator of the groceries category (קניות) is organised by store: the list of stores with this month's total, then the purchases made in each store.
 - "Move to savings" button (העברה לחיסכון) and extra tabs (savings, a purchase list with a starting amount, and tabs added by hand) that can be renamed and reordered.
+- A photo of the receipt or invoice (קבלה / חשבונית) can be attached to each row of a list tab (camera or picture file), and shown full screen.
 - Yearly summary (סיכום שנתי) and charts (monthly and yearly).
 - Light / dark theme; the synced version also works without a connection and sends changes when back online.
 - Offline build (phone and PC), with no login and no sync: `--dart-define=OFFLINE=true`. On first launch, the offline PC version imports the data of the previous Python desktop app (SQLite reader written in pure Dart, `lib/legacy/`).

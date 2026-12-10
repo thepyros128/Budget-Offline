@@ -14,7 +14,7 @@ They never talk to each other directly. This file is the contract: check it befo
 | `entries/<ym>_<category>` | budget (shopping: only to keep an amount already typed) | both | `ym`, `categoryId`, `agorot` (or null), `deleted` |
 | `categories/<id>` | budget | shopping (read only) | `name`, `kind` ('income'/'expense'), `order`, `archived`, `deleted` |
 | `settings/shop_sec_*`, `shop_p_*`, `shop_img_*`, `shop_h_*`, `shop_rcpt_*` | shopping | budget reads only `store` of `shop_product` | shopping only |
-| `settings/tab_*`, `settings/labels` | budget | — | budget only |
+| `settings/tab_*`, `settings/tabimg_*` (photos of receipts in the budget tabs, `type='tab_image'`), `settings/labels` | budget | — | budget only |
 
 In the budget, a shopping line (`source='courses'`) appears in its category's calculator, under its store (`store`; empty = "no store"), with the note shown without "– store" (e.g. "קבלה").
 

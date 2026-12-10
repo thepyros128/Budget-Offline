@@ -10,8 +10,10 @@
 ///   settings/tab_*    extra tabs: type='tab', name, kind ('savings'|'list'),
 ///                     order, start, includeAvailable, deleted
 ///   items/{id}        with tabId (instead of categoryId): rows of the tabs
-///                     ('list': date, note, agorot, dir; 'savings': ym, agorot;
+///                     ('list': date, note, agorot, dir, imageId; 'savings': ym, agorot;
 ///                      id = '<tab>_<month>', one row per month)
+///   settings/tabimg_* photo of a receipt / invoice attached to a list row:
+///                     type='tab_image', data (small JPEG in base64), deleted
 /// (The tabs reuse the existing collections: nothing to change in the
 ///  Firestore rules.)
 /// A deletion is a document marked deleted=true, so that the other
@@ -22,6 +24,7 @@ library;
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
+import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart';
 
@@ -118,7 +121,9 @@ class TabRow {
   final String note;
   final int agorot;
   final bool isIn;
-  const TabRow(this.id, this.date, this.note, this.agorot, this.isIn);
+  /// Photo of the receipt / invoice (settings/tabimg_*), or null.
+  final String? imageId;
+  const TabRow(this.id, this.date, this.note, this.agorot, this.isIn, [this.imageId]);
 }
 
 class SavingsRow {
@@ -784,7 +789,7 @@ class BudgetStore extends ChangeNotifier {
       for (final e in _tabRows(tabId))
         if (e.value['ym'] == null)
           TabRow(e.key, e.value['date'] as String?, (e.value['note'] ?? '') as String,
-              (e.value['agorot'] as num).toInt(), e.value['dir'] == 'in')
+              (e.value['agorot'] as num).toInt(), e.value['dir'] == 'in', e.value['imageId'] as String?)
     ];
     list.sort((a, b) {
       if (a.date == null && b.date != null) return 1;
@@ -795,23 +800,64 @@ class BudgetStore extends ChangeNotifier {
     return list;
   }
 
-  String addListRow(String tabId, int agorot, {String? date, String note = '', bool isIn = false}) {
+  String addListRow(String tabId, int agorot, {String? date, String note = '', bool isIn = false, String? imageId}) {
     final id = newId();
     _put('items', id, {'tabId': tabId, 'date': date, 'note': note.trim(), 'agorot': agorot,
-      'dir': isIn ? 'in' : 'out', 'deleted': false});
+      'dir': isIn ? 'in' : 'out', 'imageId': imageId, 'deleted': false});
     return id;
   }
 
-  void updateListRow(String id, int agorot, {String? date, String note = '', bool isIn = false}) {
+  /// [imageId] is the row's photo after the edit (null = no photo); a replaced or
+  /// removed photo is marked deleted.
+  void updateListRow(String id, int agorot,
+      {String? date, String note = '', bool isIn = false, String? imageId}) {
     final d = docs['items']![id];
     if (d == null) return;
-    _put('items', id, {...d, 'agorot': agorot, 'date': date, 'note': note.trim(), 'dir': isIn ? 'in' : 'out'});
+    final old = d['imageId'] as String?;
+    if (old != null && old != imageId) _deleteImage(old);
+    _put('items', id,
+        {...d, 'agorot': agorot, 'date': date, 'note': note.trim(), 'dir': isIn ? 'in' : 'out', 'imageId': imageId});
   }
 
   void deleteListRow(String id) {
     final d = docs['items']![id];
     if (d == null) return;
+    final img = d['imageId'] as String?;
+    if (img != null) _deleteImage(img);
     _put('items', id, {...d, 'deleted': true});
+  }
+
+  // ------------------------------------------- photos of receipts / invoices
+  final Map<String, Uint8List> _imageCache = {};
+
+  /// Saves a photo (JPEG, already reduced) and returns its id.
+  String putImage(Uint8List jpeg) {
+    final id = 'tabimg_${newId()}';
+    _imageCache[id] = jpeg;
+    _put('settings', id, {'type': 'tab_image', 'data': base64Encode(jpeg), 'deleted': false});
+    return id;
+  }
+
+  /// The photo's bytes (null if none, deleted, or not received yet).
+  Uint8List? imageBytes(String? id) {
+    if (id == null) return null;
+    final d = docs['settings']![id];
+    if (d == null || d['deleted'] == true || d['type'] != 'tab_image') return null;
+    final cached = _imageCache[id];
+    if (cached != null) return cached;
+    try {
+      return _imageCache[id] = base64Decode((d['data'] ?? '') as String);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  void _deleteImage(String id) {
+    final d = docs['settings']![id];
+    if (d == null || d['deleted'] == true) return;
+    _imageCache.remove(id);
+    // the photo itself is no longer needed: keep only the tombstone
+    _put('settings', id, {'type': 'tab_image', 'data': '', 'deleted': true}, notify: false);
   }
 
   ListSummary listSummary(String tabId) {
