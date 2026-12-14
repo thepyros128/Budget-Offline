@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:pdfrx/pdfrx.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:path_provider/path_provider.dart';
 
@@ -25,6 +26,8 @@ Future<void> main() async {
   if (offlineBuild && Platform.isWindows) await importLegacyIfNeeded(store);
   final auth = AuthService(apiKey: firebaseApiKey, file: File('${dir.path}${sep}auth.json'));
   await auth.load();
+  // PDF viewer (receipts / invoices attached to the rows of the tabs)
+  pdfrxFlutterInitialize();
   runApp(NihoulApp(store: store, auth: auth, theme: ThemeController(store)));
 }
 

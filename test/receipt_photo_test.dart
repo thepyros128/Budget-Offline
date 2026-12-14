@@ -75,8 +75,54 @@ void main() {
     expect(shrinkPhoto(Uint8List.fromList([1, 2, 3, 4])), isNull);
   });
 
+  test('PDF invoice attached to a row: stored in pieces, rebuilt, deleted with the row', () {
+    final s = BudgetStore()
+      ..ensureDefaults()
+      ..ensureDefaultTabs();
+    final lst = s.tabs().firstWhere((t) => t.kind == 'list').id;
+    // 1.6 MB "PDF" -> 3 pieces
+    final big = Uint8List(1600 * 1024);
+    big.setAll(0, [0x25, 0x50, 0x44, 0x46]);
+    for (var i = 4; i < big.length; i++) {
+      big[i] = (i * 31) % 251;
+    }
+    expect(isPdf(big), isTrue);
+    expect(isPdf(Uint8List.fromList([1, 2, 3, 4, 5])), isFalse);
+    final id = s.putAttachment(Attachment.pdf(big, 'איקאה.pdf'));
+    expect(s.docs['settings']![id]!['parts'], 3);
+    for (var i = 0; i < 3; i++) {
+      final data = s.docs['settings']!['${id}_p$i']!['data'] as String;
+      expect(data.length, lessThan(1000 * 1000)); // each document under the 1 MB limit
+    }
+    final row = s.addListRow(lst, 731000, note: 'איקאה - ארונות', imageId: id);
+    // read back on another phone (no cache): same bytes
+    final other = BudgetStore();
+    for (final e in s.docs['settings']!.entries) {
+      other.applyRemote('settings', e.key, e.value);
+    }
+    final a = other.attachment(id)!;
+    expect(a.isPdf, isTrue);
+    expect(a.name, 'איקאה.pdf');
+    expect(a.bytes, big);
+    // a piece not received yet: no attachment shown (instead of a broken file)
+    final partial = BudgetStore()..applyRemote('settings', id, s.docs['settings']![id]!);
+    expect(partial.attachment(id), isNull);
+    // photos still work through the same call
+    final ph = s.putAttachment(Attachment.image(Uint8List.fromList([9, 9])));
+    expect(s.attachment(ph)!.isPdf, isFalse);
+    // deleting the row deletes the PDF and its pieces
+    s.deleteListRow(row);
+    expect(s.attachment(id), isNull);
+    for (var i = 0; i < 3; i++) {
+      expect(s.docs['settings']!['${id}_p$i']!['deleted'], isTrue);
+      expect(s.docs['settings']!['${id}_p$i']!['data'], '');
+    }
+    // too big
+    expect(() => s.putFile(Uint8List(BudgetStore.maxFileBytes + 1), 'x.pdf'), throwsArgumentError);
+  });
+
   test('texts of the photo part exist', () {
-    for (final k in ['rc_title', 'rc_camera', 'rc_gallery', 'rc_replace', 'rc_remove', 'rc_view', 'rc_error', 'rc_none', 'rc_close']) {
+    for (final k in ['rc_title', 'rc_camera', 'rc_gallery', 'rc_replace', 'rc_remove', 'rc_view', 'rc_error', 'rc_none', 'rc_close', 'rc_pdf', 'rc_pdf_big', 'rc_pdf_bad', 'rc_share']) {
       expect(kTexts.containsKey(k), isTrue, reason: k);
     }
   });

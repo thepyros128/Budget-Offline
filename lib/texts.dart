@@ -4,7 +4,7 @@ library;
 import 'config.dart';
 
 const appName = 'ניהול תקציב';
-const appVersion = '2.9.0';
+const appVersion = '2.10.0';
 
 const months = <int, String>{
   1: 'ינואר', 2: 'פברואר', 3: 'מרץ', 4: 'אפריל', 5: 'מאי', 6: 'יוני',
@@ -111,6 +111,10 @@ const kTexts = <String, String>{
   'rc_error': 'לא ניתן לפתוח את התמונה',
   'rc_none': 'לא צורפה תמונה (לא חובה)',
   'rc_close': 'סגירה',
+  'rc_pdf': 'בחירת PDF',
+  'rc_pdf_big': 'הקובץ גדול מדי (עד 5 מ״ב). אפשר לצרף צילום מסך של החשבונית.',
+  'rc_pdf_bad': 'הקובץ אינו PDF תקין',
+  'rc_share': 'שיתוף / פתיחה באפליקציה אחרת',
   'bad_date': 'התאריך אינו תקין (למשל 15/03/2027).',
   'date_hint': 'יום/חודש/שנה (לא חובה)',
   'row_delete_q': 'למחוק את השורה של {a}?',

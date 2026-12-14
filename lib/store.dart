@@ -12,8 +12,12 @@
 ///   items/{id}        with tabId (instead of categoryId): rows of the tabs
 ///                     ('list': date, note, agorot, dir, imageId; 'savings': ym, agorot;
 ///                      id = '<tab>_<month>', one row per month)
-///   settings/tabimg_* photo of a receipt / invoice attached to a list row:
-///                     type='tab_image', data (small JPEG in base64), deleted
+///   settings/tabimg_* receipt / invoice attached to a list row, either a photo
+///                     (type='tab_image', data = small JPEG in base64) or a PDF
+///                     (type='tab_file', name, mime, size, parts = number of
+///                     documents tabimg_*_p0.._pN with type='tab_part', data = a
+///                     piece of the file in base64, so that each document stays
+///                     under Firestore's 1 MB limit), deleted
 /// (The tabs reuse the existing collections: nothing to change in the
 ///  Firestore rules.)
 /// A deletion is a document marked deleted=true, so that the other
@@ -829,6 +833,61 @@ class BudgetStore extends ChangeNotifier {
 
   // ------------------------------------------- photos of receipts / invoices
   final Map<String, Uint8List> _imageCache = {};
+  final Map<String, Attachment> _fileCache = {};
+
+  /// Largest PDF accepted, and size of each stored piece (raw bytes; in base64
+  /// a piece is about 930 KB, under the 1 MB limit of a Firestore document).
+  static const maxFileBytes = 5 * 1024 * 1024;
+  static const filePartBytes = 700 * 1024;
+
+  /// Saves a receipt / invoice (photo or PDF) and returns its id.
+  String putAttachment(Attachment a) => a.isPdf ? putFile(a.bytes, a.name) : putImage(a.bytes);
+
+  /// Saves a PDF in pieces and returns its id.
+  String putFile(Uint8List bytes, String name) {
+    if (bytes.length > maxFileBytes) throw ArgumentError('file too big');
+    final id = 'tabimg_${newId()}';
+    final parts = (bytes.length / filePartBytes).ceil().clamp(1, 1 << 20);
+    for (var i = 0; i < parts; i++) {
+      final end = (i + 1) * filePartBytes > bytes.length ? bytes.length : (i + 1) * filePartBytes;
+      _put('settings', '${id}_p$i',
+          {'type': 'tab_part', 'data': base64Encode(bytes.sublist(i * filePartBytes, end)), 'deleted': false},
+          notify: false);
+    }
+    _put('settings', id,
+        {'type': 'tab_file', 'name': name, 'mime': 'application/pdf', 'size': bytes.length, 'parts': parts, 'deleted': false});
+    _fileCache[id] = Attachment.pdf(bytes, name);
+    return id;
+  }
+
+  /// The receipt / invoice attached to a row (photo or PDF), or null if none, deleted,
+  /// or not completely received yet from the other phone.
+  Attachment? attachment(String? id) {
+    if (id == null) return null;
+    final d = docs['settings']![id];
+    if (d == null || d['deleted'] == true) return null;
+    if (d['type'] == 'tab_image') {
+      final b = imageBytes(id);
+      return b == null ? null : Attachment.image(b);
+    }
+    if (d['type'] != 'tab_file') return null;
+    final cached = _fileCache[id];
+    if (cached != null) return cached;
+    final parts = (d['parts'] as num?)?.toInt() ?? 0;
+    final out = <int>[];
+    try {
+      for (var i = 0; i < parts; i++) {
+        final p = docs['settings']!['${id}_p$i'];
+        if (p == null || p['deleted'] == true) return null;
+        out.addAll(base64Decode((p['data'] ?? '') as String));
+      }
+    } catch (_) {
+      return null;
+    }
+    final bytes = Uint8List.fromList(out);
+    if (bytes.isEmpty || (d['size'] is num && bytes.length != (d['size'] as num).toInt())) return null;
+    return _fileCache[id] = Attachment.pdf(bytes, (d['name'] ?? 'invoice.pdf') as String);
+  }
 
   /// Saves a photo (JPEG, already reduced) and returns its id.
   String putImage(Uint8List jpeg) {
@@ -856,6 +915,15 @@ class BudgetStore extends ChangeNotifier {
     final d = docs['settings']![id];
     if (d == null || d['deleted'] == true) return;
     _imageCache.remove(id);
+    _fileCache.remove(id);
+    if (d['type'] == 'tab_file') {
+      final parts = (d['parts'] as num?)?.toInt() ?? 0;
+      for (var i = 0; i < parts; i++) {
+        _put('settings', '${id}_p$i', {'type': 'tab_part', 'data': '', 'deleted': true}, notify: false);
+      }
+      _put('settings', id, {...d, 'deleted': true}, notify: false);
+      return;
+    }
     // the photo itself is no longer needed: keep only the tombstone
     _put('settings', id, {'type': 'tab_image', 'data': '', 'deleted': true}, notify: false);
   }
@@ -961,4 +1029,15 @@ class BudgetStore extends ChangeNotifier {
     });
     return MonthTotals(inc, exp);
   }
+}
+
+/// A receipt / invoice attached to a row of a tab: a photo (JPEG) or a PDF.
+class Attachment {
+  final bool isPdf;
+  final Uint8List bytes;
+  final String name;
+  const Attachment.image(this.bytes)
+      : isPdf = false,
+        name = 'receipt.jpg';
+  const Attachment.pdf(this.bytes, this.name) : isPdf = true;
 }

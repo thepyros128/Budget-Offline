@@ -117,9 +117,23 @@ class FirestoreRest implements RemoteStore {
   /// modification date is set by the server.
   @override
   Future<void> commit(Map<String, Map<String, dynamic>> writes) async {
-    final entries = writes.entries.toList();
-    for (var i = 0; i < entries.length; i += 400) {
-      final chunk = entries.sublist(i, i + 400 > entries.length ? entries.length : i + 400);
+    // Requests of at most 400 writes and about 4 MB (Firestore refuses requests over
+    // 10 MB; photos and PDF pieces are close to 1 MB each).
+    final chunks = <List<MapEntry<String, Map<String, dynamic>>>>[];
+    var cur = <MapEntry<String, Map<String, dynamic>>>[];
+    var size = 0;
+    for (final e in writes.entries) {
+      final n = jsonEncode(e.value).length;
+      if (cur.isNotEmpty && (cur.length >= 400 || size + n > 4 * 1024 * 1024)) {
+        chunks.add(cur);
+        cur = [];
+        size = 0;
+      }
+      cur.add(e);
+      size += n;
+    }
+    if (cur.isNotEmpty) chunks.add(cur);
+    for (final chunk in chunks) {
       await _post('$_base:commit', {
         'writes': [
           for (final e in chunk)

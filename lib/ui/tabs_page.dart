@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../export.dart';
@@ -300,16 +299,16 @@ class _ListBody extends StatelessWidget {
   final TabInfo tab;
 
   Future<void> _edit(BuildContext context, [TabRow? row]) async {
-    final res = await showModalBottomSheet<(int, String?, String, bool, bool, Uint8List?)>(
+    final res = await showModalBottomSheet<(int, String?, String, bool, bool, Attachment?)>(
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
-      builder: (c) => _RowForm(row: row, photo: store.imageBytes(row?.imageId)),
+      builder: (c) => _RowForm(row: row, photo: store.attachment(row?.imageId)),
     );
     if (res == null) return;
     final (agorot, date, note, isIn, photoChanged, photo) = res;
-    // photo: unchanged = same id; changed = new photo saved, or none
-    final imageId = !photoChanged ? row?.imageId : (photo == null ? null : store.putImage(photo));
+    // receipt: unchanged = same id; changed = new photo / PDF saved, or none
+    final imageId = !photoChanged ? row?.imageId : (photo == null ? null : store.putAttachment(photo));
     if (row == null) {
       store.addListRow(tab.id, agorot, date: date, note: note, isIn: isIn, imageId: imageId);
     } else {
@@ -364,11 +363,11 @@ class _ListBody extends StatelessWidget {
                 title: HText(r.note.isEmpty ? (r.isIn ? t('dir_in') : t('dir_out')) : r.note),
                 subtitle: Text(showDate(r.date), textDirection: TextDirection.ltr),
                 trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-                  if (store.imageBytes(r.imageId) case final photo?)
+                  if (store.attachment(r.imageId) case final att?)
                     IconButton(
-                        icon: const Icon(Icons.receipt_long),
+                        icon: Icon(att.isPdf ? Icons.picture_as_pdf_outlined : Icons.receipt_long),
                         tooltip: t('rc_view'),
-                        onPressed: () => showReceiptPhoto(context, photo)),
+                        onPressed: () => showAttachment(context, att)),
                   Text('${r.isIn ? '+' : '−'}${formatAmount(r.agorot)}',
                       textDirection: TextDirection.ltr,
                       style: TextStyle(fontWeight: FontWeight.w600, color: r.isIn ? p.green : null)),
@@ -396,8 +395,8 @@ class _ListBody extends StatelessWidget {
 class _RowForm extends StatefulWidget {
   const _RowForm({this.row, this.photo});
   final TabRow? row;
-  /// Photo already attached to the row (to show, replace or remove).
-  final Uint8List? photo;
+  /// Receipt / invoice already attached to the row (to show, replace or remove).
+  final Attachment? photo;
 
   @override
   State<_RowForm> createState() => _RowFormState();
@@ -409,7 +408,7 @@ class _RowFormState extends State<_RowForm> {
   late final TextEditingController _amount;
   late bool _isIn;
   String? _error;
-  Uint8List? _photo;
+  Attachment? _photo;
   bool _photoChanged = false;
   bool _busy = false;
 
@@ -437,12 +436,34 @@ class _RowFormState extends State<_RowForm> {
       final p = await pickReceiptPhoto(camera: camera);
       if (p != null && mounted) {
         setState(() {
-          _photo = p;
+          _photo = Attachment.image(p);
           _photoChanged = true;
         });
       }
     } catch (_) {
       if (mounted) setState(() => _error = t('rc_error'));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _pickPdf() async {
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final p = await pickPdf();
+      if (p != null && mounted) {
+        setState(() {
+          _photo = p;
+          _photoChanged = true;
+        });
+      }
+    } on FileTooBig {
+      if (mounted) setState(() => _error = t('rc_pdf_big'));
+    } catch (_) {
+      if (mounted) setState(() => _error = t('rc_pdf_bad'));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -460,6 +481,10 @@ class _RowFormState extends State<_RowForm> {
           onPressed: _busy ? null : () => _pick(false),
           icon: const Icon(Icons.image_outlined),
           label: HText(t('rc_gallery'))),
+      OutlinedButton.icon(
+          onPressed: _busy ? null : _pickPdf,
+          icon: const Icon(Icons.picture_as_pdf_outlined),
+          label: HText(t('rc_pdf'))),
     ];
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       HText(t('rc_title'), style: const TextStyle(fontWeight: FontWeight.w600)),
@@ -473,18 +498,28 @@ class _RowFormState extends State<_RowForm> {
       ] else
         Row(children: [
           InkWell(
-            onTap: () => showReceiptPhoto(context, photo),
+            onTap: () => showAttachment(context, photo),
             child: ClipRRect(
               borderRadius: BorderRadius.circular(8),
-              child: Image.memory(photo, height: 96, width: 96, fit: BoxFit.cover),
+              child: photo.isPdf
+                  ? Container(
+                      height: 96,
+                      width: 96,
+                      color: pal(context).muted.withValues(alpha: 0.15),
+                      padding: const EdgeInsets.all(6),
+                      child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                        const Icon(Icons.picture_as_pdf_outlined, size: 36),
+                        Text(photo.name, maxLines: 2, overflow: TextOverflow.ellipsis,
+                            textAlign: TextAlign.center, style: const TextStyle(fontSize: 11)),
+                      ]),
+                    )
+                  : Image.memory(photo.bytes, height: 96, width: 96, fit: BoxFit.cover),
             ),
           ),
           const SizedBox(width: 12),
           Expanded(
             child: Wrap(spacing: 8, runSpacing: 8, children: [
-              ...buttons.take(cameraAvailable ? 1 : 0),
-              OutlinedButton.icon(
-                  onPressed: () => _pick(false), icon: const Icon(Icons.swap_horiz), label: HText(t('rc_replace'))),
+              ...buttons,
               OutlinedButton.icon(
                   onPressed: () => setState(() {
                         _photo = null;
