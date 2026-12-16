@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 
 import '../export.dart';
 import '../money.dart';
+import '../search.dart';
 import '../store.dart';
 import '../texts.dart';
 import 'calculator_page.dart';
 import 'save_file.dart';
+import 'search_page.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
@@ -97,27 +99,65 @@ class MonthNavigator extends StatelessWidget {
   }
 }
 
-class MonthView extends StatelessWidget {
+class MonthView extends StatefulWidget {
   const MonthView({super.key, required this.store, required this.sel});
   final BudgetStore store;
   final MonthSelection sel;
 
   @override
+  State<MonthView> createState() => _MonthViewState();
+}
+
+class _MonthViewState extends State<MonthView> {
+  final _search = TextEditingController();
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) => ValueListenableBuilder<(int, int)>(
-        valueListenable: sel,
+        valueListenable: widget.sel,
         builder: (context, v, _) => ListenableBuilder(
-          listenable: store,
-          builder: (context, _) => _MonthBody(store: store, sel: sel, year: v.$1, month: v.$2),
+          listenable: widget.store,
+          builder: (context, _) => _MonthBody(
+            store: widget.store,
+            sel: widget.sel,
+            year: v.$1,
+            month: v.$2,
+            search: _search,
+            onSearch: (_) => setState(() {}),
+          ),
         ),
       );
 }
 
 class _MonthBody extends StatelessWidget {
-  const _MonthBody({required this.store, required this.sel, required this.year, required this.month});
+  const _MonthBody(
+      {required this.store,
+      required this.sel,
+      required this.year,
+      required this.month,
+      required this.search,
+      required this.onSearch});
   final BudgetStore store;
   final MonthSelection sel;
   final int year;
   final int month;
+  final TextEditingController search;
+  final ValueChanged<String> onSearch;
+
+  /// A category is shown by the search if its name, its amount, or one of its
+  /// purchases of the month (description, store, amount) matches.
+  bool _matches(Category c, Map<String, int> values) {
+    final q = search.text;
+    if (q.trim().isEmpty) return true;
+    final items = store.items(_ym, c.id);
+    return matchesQuery(q, [c.name, for (final i in items) ...[i.displayNote, i.store]], [values[c.id]]) ||
+        items.any((i) => matchesQuery(q, [c.name, i.displayNote, i.store], [i.agorot]));
+  }
 
   String get _ym => ymKey(year, month);
 
@@ -257,8 +297,11 @@ class _MonthBody extends StatelessWidget {
     if (context.mounted) toast(context, t('p_done', {'n': '$n', 'b': rangeLabel(count)}));
   }
 
-  void _clear(BuildContext context, Category c) {
+  Future<void> _clear(BuildContext context, Category c) async {
     FocusScope.of(context).unfocus();
+    final a = store.amount(_ym, c.id);
+    if (!await confirmDelete(context, t('del_amount_q', {'c': c.name, 'a': formatAmount(a)}))) return;
+    if (!context.mounted) return;
     final snap = store.clearAmount(_ym, c.id);
     final ym = _ym;
     ScaffoldMessenger.of(context)
@@ -306,7 +349,8 @@ class _MonthBody extends StatelessWidget {
     final p = pal(context);
     final values = store.monthValues(_ym);
     final tot = store.totals(_ym);
-    bool show(Category c) => !c.archived || values.containsKey(c.id);
+    bool show(Category c) => (!c.archived || values.containsKey(c.id)) && _matches(c, values);
+    final searching = search.text.trim().isNotEmpty;
     final tid = store.mainSavingsTab(create: false);
     final moved = tid == null ? null : store.savingsAmounts(tid)[_ym];
     return GestureDetector(
@@ -315,6 +359,21 @@ class _MonthBody extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(12, 8, 12, 32),
         children: [
           MonthNavigator(sel),
+          SearchBox(controller: search, onChanged: onSearch),
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton.icon(
+              icon: const Icon(Icons.manage_search),
+              label: HText(t('s_all')),
+              onPressed: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                      builder: (_) => SearchPage(store: store, sel: sel, initial: search.text.trim()))),
+            ),
+          ),
+          if (searching &&
+              !store.categories().any((c) => (!c.archived || values.containsKey(c.id)) && _matches(c, values)))
+            Note(t('s_none')),
           Panel(
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               AmountLine(store.label('total_income'), tot.income),

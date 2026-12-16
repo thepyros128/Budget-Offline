@@ -88,6 +88,62 @@ Future<String?> ask(BuildContext context, String message, List<(String, String)>
 Future<bool> confirm(BuildContext context, String message, {String? yes, String? no}) async =>
     await ask(context, message, [('no', no ?? t('cancel')), ('yes', yes ?? t('yes'))]) == 'yes';
 
+/// "Are you sure?" before any deletion: title, what will be deleted, red delete button.
+Future<bool> confirmDelete(BuildContext context, String message) async =>
+    await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        icon: Icon(Icons.delete_outline, color: pal(c).red),
+        title: HText(t('del_q_title')),
+        content: SingleChildScrollView(child: HText(message)),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: HText(t('cancel'))),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: pal(c).red, foregroundColor: Colors.white),
+            onPressed: () => Navigator.pop(c, true),
+            child: HText(t('c_delete')),
+          ),
+        ],
+      ),
+    ) ==
+    true;
+
+/// Search bar used on every page (filters the list as one types).
+class SearchBox extends StatelessWidget {
+  const SearchBox({super.key, required this.controller, required this.onChanged, this.hint});
+  final TextEditingController controller;
+  final ValueChanged<String> onChanged;
+  final String? hint;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        child: TextField(
+          controller: controller,
+          onChanged: onChanged,
+          textDirection: TextDirection.rtl,
+          textAlign: TextAlign.right,
+          textInputAction: TextInputAction.search,
+          decoration: InputDecoration(
+            isDense: true,
+            hintText: hint ?? t('s_hint'),
+            prefixIcon: const Icon(Icons.search),
+            suffixIcon: controller.text.isEmpty
+                ? null
+                : IconButton(
+                    tooltip: t('s_clear'),
+                    icon: const Icon(Icons.close),
+                    onPressed: () {
+                      controller.clear();
+                      onChanged('');
+                    },
+                  ),
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(24)),
+          ),
+        ),
+      );
+}
+
 Future<String?> askText(BuildContext context, String title,
     {String initial = '', String? hint, String? message, bool number = false}) {
   final ctl = TextEditingController(text: initial);

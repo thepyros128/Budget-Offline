@@ -6,6 +6,7 @@ import '../store.dart';
 import '../texts.dart';
 import 'charts.dart';
 import 'receipt_photo.dart';
+import '../search.dart';
 import 'save_file.dart';
 import 'theme.dart';
 import 'widgets.dart';
@@ -190,10 +191,25 @@ class TabsView extends StatelessWidget {
 }
 
 /// Page of a tab (savings or list).
-class TabPage extends StatelessWidget {
+class TabPage extends StatefulWidget {
   const TabPage({super.key, required this.store, required this.tabId});
   final BudgetStore store;
   final String tabId;
+
+  @override
+  State<TabPage> createState() => _TabPageState();
+}
+
+class _TabPageState extends State<TabPage> {
+  final _search = TextEditingController();
+  BudgetStore get store => widget.store;
+  String get tabId => widget.tabId;
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
@@ -219,7 +235,9 @@ class TabPage extends StatelessWidget {
             ),
             body: GestureDetector(
               onTap: () => FocusScope.of(context).unfocus(),
-              child: tab.isSavings ? _SavingsBody(store: store, tab: tab) : _ListBody(store: store, tab: tab),
+              child: tab.isSavings
+                  ? _SavingsBody(store: store, tab: tab, search: _search, onSearch: (_) => setState(() {}))
+                  : _ListBody(store: store, tab: tab, search: _search, onSearch: (_) => setState(() {})),
             ),
           );
         },
@@ -227,9 +245,11 @@ class TabPage extends StatelessWidget {
 }
 
 class _SavingsBody extends StatelessWidget {
-  const _SavingsBody({required this.store, required this.tab});
+  const _SavingsBody({required this.store, required this.tab, required this.search, required this.onSearch});
   final BudgetStore store;
   final TabInfo tab;
+  final TextEditingController search;
+  final ValueChanged<String> onSearch;
 
   @override
   Widget build(BuildContext context) {
@@ -266,7 +286,12 @@ class _SavingsBody extends StatelessWidget {
                 values: [for (final r in rows) r.cumulative],
                 color: p.accent),
           ),
-        for (final r in rows.reversed)
+        SearchBox(controller: search, onChanged: onSearch),
+        if (search.text.trim().isNotEmpty &&
+            !rows.any((r) => matchesQuery(search.text, [monthLabel(r.year, r.month)], [r.saved, r.cumulative])))
+          Note(t('s_none')),
+        for (final r in rows.reversed.where(
+            (r) => matchesQuery(search.text, [monthLabel(r.year, r.month)], [r.saved, r.cumulative])))
           Card(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
@@ -294,9 +319,11 @@ class _SavingsBody extends StatelessWidget {
 }
 
 class _ListBody extends StatelessWidget {
-  const _ListBody({required this.store, required this.tab});
+  const _ListBody({required this.store, required this.tab, required this.search, required this.onSearch});
   final BudgetStore store;
   final TabInfo tab;
+  final TextEditingController search;
+  final ValueChanged<String> onSearch;
 
   Future<void> _edit(BuildContext context, [TabRow? row]) async {
     final res = await showModalBottomSheet<(int, String?, String, bool, bool, Attachment?)>(
@@ -317,7 +344,8 @@ class _ListBody extends StatelessWidget {
   }
 
   Future<void> _delete(BuildContext context, TabRow r) async {
-    if (await confirm(context, t('row_delete_q', {'a': formatAmount(r.agorot)}), yes: t('c_delete'))) {
+    if (await confirmDelete(
+        context, t('row_delete_q', {'a': formatAmount(r.agorot)}) + (r.note.isEmpty ? '' : '\n${r.note}'))) {
       store.deleteListRow(r.id);
     }
   }
@@ -326,7 +354,9 @@ class _ListBody extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = pal(context);
     final sum = store.listSummary(tab.id);
-    final rows = store.listRows(tab.id);
+    final all = store.listRows(tab.id);
+    final rows = all.where((r) => matchesQuery(search.text, [r.note, showDate(r.date)], [r.agorot])).toList();
+    final searching = search.text.trim().isNotEmpty;
     return Stack(children: [
       ListView(
         padding: const EdgeInsets.fromLTRB(12, 8, 12, 96),
@@ -350,7 +380,9 @@ class _ListBody extends StatelessWidget {
               ],
             ]),
           ),
-          if (rows.isEmpty) Note(t('list_empty')),
+          if (all.isNotEmpty) SearchBox(controller: search, onChanged: onSearch),
+          if (all.isEmpty) Note(t('list_empty')) else if (searching && rows.isEmpty) Note(t('s_none')),
+          if (searching && rows.isNotEmpty) Note(t('s_n', {'n': '${rows.length}'})),
           for (final r in rows)
             Card(
               child: ListTile(
@@ -521,10 +553,14 @@ class _RowFormState extends State<_RowForm> {
             child: Wrap(spacing: 8, runSpacing: 8, children: [
               ...buttons,
               OutlinedButton.icon(
-                  onPressed: () => setState(() {
+                  onPressed: () async {
+                    if (await confirmDelete(context, t('rc_remove_q')) && mounted) {
+                      setState(() {
                         _photo = null;
                         _photoChanged = true;
-                      }),
+                      });
+                    }
+                  },
                   icon: const Icon(Icons.delete_outline),
                   label: HText(t('rc_remove'))),
             ]),

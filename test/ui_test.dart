@@ -101,7 +101,17 @@ void main() {
     await tester.scrollUntilVisible(find.text('קניות'), 200, scrollable: find.byType(Scrollable).first);
     await tester.pumpAndSettle();
     final shopping = find.ancestor(of: find.text('קניות'), matching: find.byType(Row)).first;
+    // first a confirmation: "cancel" deletes nothing
     await tester.tap(find.descendant(of: shopping, matching: find.byIcon(Icons.delete_outline)));
+    await tester.pumpAndSettle();
+    expect(find.text('למחוק?'), findsOneWidget);
+    await tester.tap(find.widgetWithText(TextButton, 'ביטול'));
+    await tester.pumpAndSettle();
+    expect(s.amount('2026-12', id('קניות')), 253000);
+    // confirmed: deleted
+    await tester.tap(find.descendant(of: shopping, matching: find.byIcon(Icons.delete_outline)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'מחיקה'));
     await tester.pumpAndSettle();
     expect(s.amount('2026-12', id('קניות')), isNull);
     expect(s.itemCount('2026-12', id('קניות')), 0);
@@ -110,6 +120,19 @@ void main() {
     expect(s.itemCount('2026-12', id('קניות')), 1);
     expect(s.amount('2026-12', id('קניות')), 253000);
     expect(bins, findsWidgets);
+  });
+
+  testWidgets('search bar of the month: filters categories by name, purchase or amount', (tester) async {
+    final s = sample();
+    final sel = MonthSelection()..set(2026, 12);
+    await pumpIn(tester, Scaffold(body: MonthView(store: s, sel: sel)), Brightness.light);
+    await tester.enterText(find.byType(TextField).first, 'קניות');
+    await tester.pumpAndSettle();
+    expect(find.text('חשמל'), findsNothing);
+    expect(find.text('קניות'), findsWidgets);
+    await tester.enterText(find.byType(TextField).first, 'zzzz');
+    await tester.pumpAndSettle();
+    expect(find.text('לא נמצאו תוצאות'), findsOneWidget);
   });
 
   testWidgets('copy to several months', (tester) async {

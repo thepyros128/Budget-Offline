@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../money.dart';
+import '../search.dart';
 import '../store.dart';
 import '../texts.dart';
 import 'theme.dart';
@@ -29,6 +30,7 @@ class _CalculatorPageState extends State<CalculatorPage> {
   final _amount = TextEditingController();
   final _store = TextEditingController();
   final _storeFocus = FocusNode();
+  final _search = TextEditingController();
   int? _day;
   String? _editId;
   String? _error;
@@ -53,6 +55,7 @@ class _CalculatorPageState extends State<CalculatorPage> {
     _amount.dispose();
     _store.dispose();
     _storeFocus.dispose();
+    _search.dispose();
     super.dispose();
   }
 
@@ -92,8 +95,11 @@ class _CalculatorPageState extends State<CalculatorPage> {
         _error = null;
       });
 
+  bool _match(Item it) => matchesQuery(_search.text, [it.displayNote, it.store], [it.agorot]);
+
   Future<void> _delete(Item it) async {
-    if (await confirm(context, t('c_delete_q', {'a': formatAmount(it.agorot)}), yes: t('c_delete'))) {
+    final what = [it.displayNote, it.store].where((x) => x.isNotEmpty).join(' – ');
+    if (await confirmDelete(context, t('c_delete_q', {'a': formatAmount(it.agorot)}) + (what.isEmpty ? '' : '\n$what'))) {
       st.deleteItem(it.id);
       if (_editId == it.id) setState(() => _editId = null);
     }
@@ -227,13 +233,20 @@ class _CalculatorPageState extends State<CalculatorPage> {
   }
 
   List<Widget> _storesList(BuildContext context, List<Item> items) {
-    final stores = st.storesFor(_ym, widget.category.id);
+    final q = _search.text;
+    // a store is shown by the search if its name, or one of its purchases, matches
+    bool show(String name, List<Item> its) =>
+        matchesQuery(q, [name]) || its.any(_match);
+    final stores = st.storesFor(_ym, widget.category.id).where((s) => show(s, items.where((i) => i.store == s).toList()));
     final noStore = items.where((i) => i.store.isEmpty).toList();
+    final showNone = noStore.isNotEmpty && show(t('c_no_store'), noStore);
     return [
       SectionTitle(t('c_stores')),
       Note(t('c_stores_hint')),
+      SearchBox(controller: _search, onChanged: (_) => setState(() {})),
+      if (q.trim().isNotEmpty && stores.isEmpty && !showNone) Note(t('s_none')),
       for (final s in stores) _storeCard(context, s, items.where((i) => i.store == s).toList()),
-      if (noStore.isNotEmpty) _storeCard(context, '', noStore),
+      if (showNone) _storeCard(context, '', noStore),
       const SizedBox(height: 6),
       Align(
         alignment: Alignment.centerLeft,
@@ -273,8 +286,12 @@ class _CalculatorPageState extends State<CalculatorPage> {
                       if (items.isEmpty)
                         Padding(
                             padding: const EdgeInsets.all(16),
-                            child: HText(_inStore ? t('c_store_empty') : t('c_empty'))),
-                      for (final it in items) _itemCard(context, it),
+                            child: HText(_inStore ? t('c_store_empty') : t('c_empty')))
+                      else ...[
+                        SearchBox(controller: _search, onChanged: (_) => setState(() {})),
+                        if (_search.text.trim().isNotEmpty && !items.any(_match)) Note(t('s_none')),
+                      ],
+                      for (final it in items.where(_match)) _itemCard(context, it),
                     ],
                   ],
                 ),
